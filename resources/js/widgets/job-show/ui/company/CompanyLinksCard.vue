@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, Globe } from 'lucide-vue-next';
+import { ArrowUpRight, Globe } from '@lucide/vue';
 
 type LinkItem = {
     label: string;

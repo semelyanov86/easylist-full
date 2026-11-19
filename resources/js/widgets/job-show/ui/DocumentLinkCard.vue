@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { getCategoryStyle, type JobDocument } from '@entities/job-document';
+import { ExternalLink, Trash2 } from '@lucide/vue';
 import { formatRelativeDate } from '@shared/lib/format';
-import { ExternalLink, Trash2 } from 'lucide-vue-next';
 
 type Props = {
     document: JobDocument;

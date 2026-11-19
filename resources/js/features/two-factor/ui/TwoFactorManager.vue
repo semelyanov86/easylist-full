@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { ShieldBan, ShieldCheck } from '@lucide/vue';
 import Heading from '@shared/components/Heading.vue';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
-import { ShieldBan, ShieldCheck } from 'lucide-vue-next';
 import { onUnmounted, ref } from 'vue';
 
 import { disable, enable } from '@/routes/two-factor';

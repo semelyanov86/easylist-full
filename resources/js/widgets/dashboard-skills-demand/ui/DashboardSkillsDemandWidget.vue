@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DashboardSkillDemand } from '@entities/skill';
-import { Flame, Zap } from 'lucide-vue-next';
+import { Flame, Zap } from '@lucide/vue';
 
 type Props = {
     skills: DashboardSkillDemand[];

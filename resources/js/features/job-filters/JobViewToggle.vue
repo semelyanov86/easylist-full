@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { JobsViewMode } from '@entities/job';
 import { router } from '@inertiajs/vue3';
+import { LayoutGrid, List } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
-import { LayoutGrid, List } from 'lucide-vue-next';
 
 import { update } from '@/routes/preferences/jobs-view-mode';
 

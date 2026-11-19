@@ -2,6 +2,7 @@
 import type { StatusTab } from '@entities/job';
 import type { JobCategory } from '@entities/job-category';
 import { router, usePage } from '@inertiajs/vue3';
+import { BarChart3, Filter } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
 import {
     DropdownMenu,
@@ -10,7 +11,6 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '@shared/ui/dropdown-menu';
-import { BarChart3, Filter } from 'lucide-vue-next';
 import type { AcceptableValue } from 'reka-ui';
 import { computed } from 'vue';
 

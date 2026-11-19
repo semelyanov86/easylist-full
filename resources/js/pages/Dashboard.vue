@@ -9,6 +9,7 @@ import type { DashboardPendingTask } from '@entities/job-task';
 import type { DashboardSkillDemand } from '@entities/skill';
 import { CreateListDialog } from '@features/shopping-list/create';
 import { Deferred, Head } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
 import { type BreadcrumbItem } from '@shared/types';
 import { Button } from '@shared/ui/button';
 import { AppLayout } from '@widgets/app-shell';
@@ -37,7 +38,6 @@ import {
     DashboardTasksSkeleton,
     DashboardTasksWidget,
 } from '@widgets/dashboard-tasks';
-import { Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 import { dashboard } from '@/routes';

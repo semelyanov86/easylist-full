@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { documentCategories } from '@entities/job-document';
 import { Form } from '@inertiajs/vue3';
+import { Globe, Link2 } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -14,7 +15,6 @@ import {
 } from '@shared/ui/dialog';
 import { Input } from '@shared/ui/input';
 import { Label } from '@shared/ui/label';
-import { Globe, Link2 } from 'lucide-vue-next';
 
 import JobDocumentController from '@/actions/App/Http/Controllers/JobDocumentController';
 

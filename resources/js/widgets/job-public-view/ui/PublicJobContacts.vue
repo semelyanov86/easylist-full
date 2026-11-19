@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PublicContact } from '@entities/job';
-import { Linkedin, Mail, Phone, User } from 'lucide-vue-next';
+import { Mail, Phone, User } from '@lucide/vue';
+import { LinkedinIcon } from '@shared/ui/brand-icon';
 
 type Props = {
     contacts: PublicContact[];
@@ -71,7 +72,7 @@ defineProps<Props>();
                         rel="noopener noreferrer"
                         class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
-                        <Linkedin class="size-3.5 shrink-0" />
+                        <LinkedinIcon class="size-3.5 shrink-0" />
                         LinkedIn
                     </a>
                 </div>

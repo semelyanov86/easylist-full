@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Job } from '@entities/job';
+import { Briefcase, Plus } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
-import { Briefcase, Plus } from 'lucide-vue-next';
 
 import JobCard from './JobCard.vue';
 

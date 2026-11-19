@@ -1,4 +1,4 @@
-import { File, FileImage, FileText } from 'lucide-vue-next';
+import { File, FileImage, FileText } from '@lucide/vue';
 
 export type JobDocument = {
     id: number;

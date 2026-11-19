@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { Check, Copy, ScanLine } from '@lucide/vue';
 import AlertError from '@shared/components/AlertError.vue';
 import InputError from '@shared/components/InputError.vue';
 import { useAppearance } from '@shared/composables';
@@ -15,7 +16,6 @@ import {
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@shared/ui/input-otp';
 import { Spinner } from '@shared/ui/spinner';
 import { useClipboard } from '@vueuse/core';
-import { Check, Copy, ScanLine } from 'lucide-vue-next';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 import { confirm } from '@/routes/two-factor';

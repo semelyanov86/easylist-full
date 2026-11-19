@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DashboardJobItem } from '@entities/job';
 import { Link } from '@inertiajs/vue3';
-import { Star } from 'lucide-vue-next';
+import { Star } from '@lucide/vue';
 
 import { show } from '@/routes/jobs';
 

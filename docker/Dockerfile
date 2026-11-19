@@ -41,7 +41,7 @@ RUN php artisan wayfinder:generate --with-form
 # =============================================================================
 # Этап 3: Assets — сборка фронтенда (Node 22 + npm)
 # =============================================================================
-FROM node:22-alpine AS assets
+FROM node:24-alpine AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./

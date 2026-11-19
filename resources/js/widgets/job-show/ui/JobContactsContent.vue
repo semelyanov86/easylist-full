@@ -5,15 +5,8 @@ import { AddContactDialog } from '@features/contact/add';
 import { EditContactDialog } from '@features/contact/edit';
 import { useContactFinder } from '@features/contact/find';
 import { router, usePage } from '@inertiajs/vue3';
+import { Loader2, Plus, Search, Sparkles, UserPlus, Users } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
-import {
-    Loader2,
-    Plus,
-    Search,
-    Sparkles,
-    UserPlus,
-    Users,
-} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 import ContactController from '@/actions/App/Http/Controllers/ContactController';

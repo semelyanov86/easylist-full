@@ -1,10 +1,8 @@
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 import prettier from 'eslint-config-prettier';
 import fsdImports from 'eslint-plugin-feature-sliced-design-imports';
-import importPlugin from 'eslint-plugin-import';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import vue from 'eslint-plugin-vue';
-
 
 const isCI = process.env.CI === 'true';
 const isProd = process.env.NODE_ENV === 'production';
@@ -25,21 +23,15 @@ export default defineConfigWithVueTs(
             'resources/js/shared/ui/*',
             'resources/js/actions/**',
             'resources/js/routes/**',
+            'resources/js/wayfinder/**',
         ],
     },
     {
         plugins: {
-            import: importPlugin,
             'simple-import-sort': simpleImportSort,
             'feature-sliced-design-imports': fsdImports,
         },
         settings: {
-            'import/resolver': {
-                typescript: {
-                    alwaysTryTypes: true,
-                    project: './tsconfig.json',
-                },
-            },
             'feature-sliced-design-imports/alias': '@',
             'feature-sliced-design-imports/layers': {
                 app: 'app',
@@ -96,7 +88,6 @@ export default defineConfigWithVueTs(
                 },
             ],
             '@typescript-eslint/no-non-null-assertion': 'error',
-            'import/order': 'off',
             'feature-sliced-design-imports/layer-imports': 'error',
             'feature-sliced-design-imports/relative-imports': [
                 'error',

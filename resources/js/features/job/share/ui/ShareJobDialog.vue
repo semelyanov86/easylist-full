@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Check, Copy, Loader2 } from '@lucide/vue';
+import { jsonHeaders } from '@shared/lib/http';
 import { Button } from '@shared/ui/button';
 import {
     Dialog,
@@ -10,8 +12,6 @@ import {
     DialogTitle,
 } from '@shared/ui/dialog';
 import { useClipboard } from '@vueuse/core';
-import axios from 'axios';
-import { Check, Copy, Loader2 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 import { share } from '@/routes/jobs';
@@ -50,11 +50,19 @@ const generateShareLink = async (): Promise<void> => {
     loading.value = true;
 
     try {
-        const response = await axios.post<{ uuid: string }>(
-            share(props.jobId).url,
-        );
-        localUuid.value = response.data.uuid;
-        emit('shared', response.data.uuid);
+        const response = await fetch(share(props.jobId).url, {
+            method: 'POST',
+            headers: jsonHeaders(),
+            credentials: 'same-origin',
+        });
+
+        if (!response.ok) {
+            throw new Error(`Не удалось создать ссылку: ${response.status}`);
+        }
+
+        const data = (await response.json()) as { uuid: string };
+        localUuid.value = data.uuid;
+        emit('shared', data.uuid);
     } finally {
         loading.value = false;
     }

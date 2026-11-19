@@ -4,8 +4,8 @@ import {
     getDocumentFileIcon,
     type JobDocument,
 } from '@entities/job-document';
+import { Download, Trash2 } from '@lucide/vue';
 import { formatFileSize, formatRelativeDate } from '@shared/lib/format';
-import { Download, Trash2 } from 'lucide-vue-next';
 
 import JobDocumentController from '@/actions/App/Http/Controllers/JobDocumentController';
 

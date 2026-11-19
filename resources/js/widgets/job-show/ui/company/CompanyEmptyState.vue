@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { Building2, Loader2, Sparkles } from '@lucide/vue';
 import { Badge } from '@shared/ui/badge';
-import { Building2, Loader2, Sparkles } from 'lucide-vue-next';
 
 type Props = {
     isPremium: boolean;

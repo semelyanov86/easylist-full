@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check, Copy } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
 import {
     Dialog,
@@ -10,7 +11,6 @@ import {
     DialogTitle,
 } from '@shared/ui/dialog';
 import { useClipboard } from '@vueuse/core';
-import { Check, Copy } from 'lucide-vue-next';
 
 type Props = {
     token: string | null;

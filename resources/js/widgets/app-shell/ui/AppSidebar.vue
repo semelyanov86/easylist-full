@@ -8,6 +8,16 @@ import { CreateCategoryDialog } from '@features/job-category/create';
 import { DeleteCategoryDialog } from '@features/job-category/delete';
 import { EditCategoryDialog } from '@features/job-category/edit';
 import { Link, router, usePage } from '@inertiajs/vue3';
+import {
+    Briefcase,
+    GripVertical,
+    Heart,
+    LayoutGrid,
+    Pencil,
+    Plus,
+    ShoppingCart,
+    Trash2,
+} from '@lucide/vue';
 import { type NavItem } from '@shared/types';
 import { Badge } from '@shared/ui/badge';
 import {
@@ -22,16 +32,6 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@shared/ui/sidebar';
-import {
-    Briefcase,
-    GripVertical,
-    Heart,
-    LayoutGrid,
-    Pencil,
-    Plus,
-    ShoppingCart,
-    Trash2,
-} from 'lucide-vue-next';
 import Sortable from 'sortablejs';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 

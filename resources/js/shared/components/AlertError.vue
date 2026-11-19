@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { AlertCircle } from '@lucide/vue';
 import { Alert, AlertDescription, AlertTitle } from '@shared/ui/alert';
-import { AlertCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 type Props = {

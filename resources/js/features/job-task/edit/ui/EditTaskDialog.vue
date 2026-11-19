@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { JobTask } from '@entities/job-task';
 import { Form } from '@inertiajs/vue3';
+import { Save } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -14,7 +15,6 @@ import {
 } from '@shared/ui/dialog';
 import { Input } from '@shared/ui/input';
 import { Label } from '@shared/ui/label';
-import { Save } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 import JobTaskController from '@/actions/App/Http/Controllers/JobTaskController';

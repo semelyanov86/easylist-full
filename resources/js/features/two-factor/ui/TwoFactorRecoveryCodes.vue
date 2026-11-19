@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { Eye, EyeOff, LockKeyhole, RefreshCw } from '@lucide/vue';
 import AlertError from '@shared/components/AlertError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -9,7 +10,6 @@ import {
     CardHeader,
     CardTitle,
 } from '@shared/ui/card';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-vue-next';
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 
 import { regenerateRecoveryCodes } from '@/routes/two-factor';

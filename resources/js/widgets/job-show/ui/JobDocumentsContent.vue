@@ -7,7 +7,6 @@ import {
     LinkDocumentDialog,
 } from '@features/job-document/add';
 import { router, usePage } from '@inertiajs/vue3';
-import { Button } from '@shared/ui/button';
 import {
     FileText,
     Globe,
@@ -16,7 +15,8 @@ import {
     Mail,
     Sparkles,
     Upload,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Button } from '@shared/ui/button';
 import { computed, ref } from 'vue';
 
 import JobDocumentController from '@/actions/App/Http/Controllers/JobDocumentController';

@@ -2,6 +2,14 @@
 import type { Job } from '@entities/job';
 import { ShareJobDialog } from '@features/job/share';
 import { Link, router } from '@inertiajs/vue3';
+import {
+    Building2,
+    Calendar,
+    Heart,
+    MapPin,
+    Share2,
+    Trash2,
+} from '@lucide/vue';
 import { Badge } from '@shared/ui/badge';
 import { Button } from '@shared/ui/button';
 import {
@@ -10,14 +18,6 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@shared/ui/tooltip';
-import {
-    Building2,
-    Calendar,
-    Heart,
-    MapPin,
-    Share2,
-    Trash2,
-} from 'lucide-vue-next';
 import { ref } from 'vue';
 
 import { show, toggleFavorite } from '@/routes/jobs';

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Skill } from '@entities/skill';
+import { jsonHeaders } from '@shared/lib/http';
 import { Badge } from '@shared/ui/badge';
-import { X } from 'lucide-vue-next';
+import { X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
 type Props = {
@@ -80,16 +81,7 @@ const createSkill = async (): Promise<void> => {
     try {
         const response = await fetch(props.createUrl, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                'X-XSRF-TOKEN': decodeURIComponent(
-                    document.cookie
-                        .split('; ')
-                        .find((row) => row.startsWith('XSRF-TOKEN='))
-                        ?.split('=')[1] ?? '',
-                ),
-            },
+            headers: jsonHeaders(),
             body: JSON.stringify({ title: query.value.trim() }),
         });
 

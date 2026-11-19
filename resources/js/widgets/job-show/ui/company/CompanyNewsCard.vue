@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CompanyNewsItem } from '@entities/company-info';
-import { ExternalLink, Newspaper } from 'lucide-vue-next';
+import { ExternalLink, Newspaper } from '@lucide/vue';
 
 type Props = {
     news: CompanyNewsItem[];

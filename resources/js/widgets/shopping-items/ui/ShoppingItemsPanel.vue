@@ -3,8 +3,6 @@ import type { ShoppingItem } from '@entities/shopping-item';
 import type { ShoppingList } from '@entities/shopping-list';
 import { CreateItemDialog } from '@features/shopping-item/create';
 import { router } from '@inertiajs/vue3';
-import { Badge } from '@shared/ui/badge';
-import { Button } from '@shared/ui/button';
 import {
     ArrowLeft,
     ChevronDown,
@@ -15,7 +13,9 @@ import {
     Trash2,
     Undo2,
     X,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Badge } from '@shared/ui/badge';
+import { Button } from '@shared/ui/button';
 import Sortable from 'sortablejs';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 

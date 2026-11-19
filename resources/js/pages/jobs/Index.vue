@@ -14,12 +14,12 @@ import { DeleteJobDialog } from '@features/job/delete';
 import { EditJobDialog } from '@features/job/edit';
 import { JobFiltersBar, JobStatusTabs } from '@features/job-filters';
 import { Head } from '@inertiajs/vue3';
+import { Plus } from '@lucide/vue';
 import type { BreadcrumbItem } from '@shared/types';
 import { Button } from '@shared/ui/button';
 import { AppLayout } from '@widgets/app-shell';
 import { KanbanBoard } from '@widgets/jobs-kanban';
 import { JobsList, JobsPagination } from '@widgets/jobs-list';
-import { Plus } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 import { index as jobsIndex } from '@/routes/jobs';

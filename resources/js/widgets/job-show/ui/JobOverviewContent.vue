@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { JobDetail } from '@entities/job';
 import { useAiTagExtractor } from '@features/job/model/useAiTagExtractor';
-import { Badge } from '@shared/ui/badge';
-import DOMPurify from 'dompurify';
 import {
     ExternalLink,
     FileText,
@@ -10,7 +8,9 @@ import {
     ScrollText,
     Sparkles,
     Tag,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Badge } from '@shared/ui/badge';
+import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { computed } from 'vue';
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { ListPlus } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -13,7 +14,6 @@ import {
 } from '@shared/ui/dialog';
 import { Input } from '@shared/ui/input';
 import { Label } from '@shared/ui/label';
-import { ListPlus } from 'lucide-vue-next';
 
 import JobTaskController from '@/actions/App/Http/Controllers/JobTaskController';
 

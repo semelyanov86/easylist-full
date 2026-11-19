@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UserMenuContent from '@entities/user/ui/UserMenuContent.vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import { BookOpen, Folder, LayoutGrid, Menu, Search } from '@lucide/vue';
 import AppLogoIcon from '@shared/components/AppLogoIcon.vue';
 import { getInitials, useCurrentUrl } from '@shared/composables';
 import { toUrl } from '@shared/lib/utils';
@@ -31,7 +32,6 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@shared/ui/tooltip';
-import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 import { dashboard } from '@/routes';

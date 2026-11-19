@@ -5,7 +5,6 @@ import { CreateListDialog } from '@features/shopping-list/create';
 import { DeleteListDialog } from '@features/shopping-list/delete';
 import { EditListDialog } from '@features/shopping-list/edit';
 import { Link, router } from '@inertiajs/vue3';
-import { Button } from '@shared/ui/button';
 import {
     GripVertical,
     List,
@@ -13,7 +12,8 @@ import {
     Plus,
     ShoppingCart,
     Trash2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Button } from '@shared/ui/button';
 import Sortable from 'sortablejs';
 import { nextTick, onMounted, ref, watch } from 'vue';
 

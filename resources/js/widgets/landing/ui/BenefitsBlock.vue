@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Brain, TrendingUp, Zap } from 'lucide-vue-next';
+import { Brain, TrendingUp, Zap } from '@lucide/vue';
 
 import BenefitCard from './BenefitCard.vue';
 </script>

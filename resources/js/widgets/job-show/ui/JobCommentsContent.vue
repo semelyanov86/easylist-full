@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { JobDetail } from '@entities/job';
 import { AddCommentForm } from '@features/job-comment/add';
+import { MessageSquare } from '@lucide/vue';
 import { Avatar, AvatarFallback } from '@shared/ui/avatar';
-import { MessageSquare } from 'lucide-vue-next';
 
 type Props = {
     job: JobDetail;

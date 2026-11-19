@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import type { Job } from '@entities/job';
 import { Link, router } from '@inertiajs/vue3';
-import { Badge } from '@shared/ui/badge';
-import { Button } from '@shared/ui/button';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@shared/ui/tooltip';
 import {
     Building2,
     Calendar,
@@ -18,7 +10,15 @@ import {
     MoreHorizontal,
     Pencil,
     Trash2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Badge } from '@shared/ui/badge';
+import { Button } from '@shared/ui/button';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@shared/ui/tooltip';
 
 import { show, toggleFavorite } from '@/routes/jobs';
 

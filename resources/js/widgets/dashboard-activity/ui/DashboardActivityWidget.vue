@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DashboardActivityItem } from '@entities/activity';
 import { Link } from '@inertiajs/vue3';
-import { formatRelativeDate } from '@shared/lib/format';
 import {
     ArrowRight,
     ArrowRightLeft,
@@ -11,7 +10,8 @@ import {
     Pencil,
     Plus,
     Trash2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { formatRelativeDate } from '@shared/lib/format';
 import type { Component } from 'vue';
 
 import { show } from '@/routes/jobs';

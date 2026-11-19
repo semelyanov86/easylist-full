@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { JobTask } from '@entities/job-task';
-import {
-    Calendar,
-    Check,
-    MoreHorizontal,
-    Pencil,
-    Trash2,
-} from 'lucide-vue-next';
+import { Calendar, Check, MoreHorizontal, Pencil, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 
 type Props = {

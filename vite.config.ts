@@ -24,6 +24,17 @@ export default defineConfig({
             },
         }),
     ],
+    server: {
+        watch: {
+            // Служебные каталоги AI-агентов и IDE не должны перезапускать HMR
+            ignored: [
+                '**/.claude/**',
+                '**/.junie/**',
+                '**/.idea/**',
+                '**/vendor/**',
+            ],
+        },
+    },
     resolve: {
         alias: {
             '@': '/resources/js',

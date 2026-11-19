@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calendar, Check, Circle, Clock, Target } from 'lucide-vue-next';
+import { Calendar, Check, Circle, Clock, Target } from '@lucide/vue';
 
 type Props = {
     total: number;

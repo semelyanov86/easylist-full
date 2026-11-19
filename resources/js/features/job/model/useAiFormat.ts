@@ -1,3 +1,4 @@
+import { jsonHeaders } from '@shared/lib/http';
 import { ref } from 'vue';
 
 import AiFormatController from '@/actions/App/Http/Controllers/AiFormatController';
@@ -18,20 +19,9 @@ export function useAiFormat() {
         error.value = null;
 
         try {
-            const xsrfToken = document.cookie
-                .split('; ')
-                .find((row) => row.startsWith('XSRF-TOKEN='))
-                ?.split('=')[1];
-
             const response = await fetch(AiFormatController.url(), {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-XSRF-TOKEN': xsrfToken
-                        ? decodeURIComponent(xsrfToken)
-                        : '',
-                },
+                headers: jsonHeaders(),
                 credentials: 'same-origin',
                 body: JSON.stringify({ text }),
             });

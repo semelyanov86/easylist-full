@@ -15,8 +15,7 @@
         "useDefineForClassFields": true,
         "lib": [
             "ESNext",
-            "DOM",
-            "DOM.Iterable"
+            "DOM"
         ] /* Specify a set of bundled library declaration files that describe the target runtime environment. */,
         "jsx": "preserve" /* Specify what JSX code is generated. */,
         "jsxImportSource": "vue" /* Specify module specifier used to import the JSX factory functions when using 'jsx: react-jsx*'. */,
@@ -32,16 +31,15 @@
         "module": "ESNext" /* Specify what module code is generated. */,
         // "rootDir": "./",                                  /* Specify the root folder within your source files. */
         "moduleResolution": "bundler" /* Specify how TypeScript looks up a file from a given module specifier. */,
-        "baseUrl": "." /* Specify the base directory to resolve non-relative module names. */,
         "paths": {
             /* Specify a set of entries that re-map imports to additional lookup locations. */
-            "@/*": ["resources/js/*"],
-            "@app/*": ["resources/js/app/*"],
-            "@pages/*": ["resources/js/pages/*"],
-            "@widgets/*": ["resources/js/widgets/*"],
-            "@features/*": ["resources/js/features/*"],
-            "@entities/*": ["resources/js/entities/*"],
-            "@shared/*": ["resources/js/shared/*"]
+            "@/*": ["./resources/js/*"],
+            "@app/*": ["./resources/js/app/*"],
+            "@pages/*": ["./resources/js/pages/*"],
+            "@widgets/*": ["./resources/js/widgets/*"],
+            "@features/*": ["./resources/js/features/*"],
+            "@entities/*": ["./resources/js/entities/*"],
+            "@shared/*": ["./resources/js/shared/*"]
         },
         // "rootDirs": [],                                   /* Allow multiple folders to be treated as one when resolving modules. */
         // "typeRoots": [],                                  /* Specify multiple folders that act like './node_modules/@types'. */
@@ -132,5 +130,5 @@
         "vitest.config.ts",
         "vite.config.ts"
     ],
-    "exclude": ["resources/js/actions", "resources/js/wayfinder"]
+    "exclude": ["./resources/js/actions", "resources/js/wayfinder"]
 }

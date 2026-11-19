@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { Search } from '@lucide/vue';
 import { Input } from '@shared/ui/input';
-import { Search } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
 
 import { index as jobsIndex } from '@/routes/jobs';

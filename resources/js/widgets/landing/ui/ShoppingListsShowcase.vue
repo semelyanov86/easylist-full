@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-    CheckCircle,
-    FolderOpen,
-    ListChecks,
-    ShoppingCart,
-} from 'lucide-vue-next';
+import { CheckCircle, FolderOpen, ListChecks, ShoppingCart } from '@lucide/vue';
 </script>
 
 <template>

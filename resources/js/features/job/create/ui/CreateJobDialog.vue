@@ -4,6 +4,7 @@ import type { JobCategory } from '@entities/job-category';
 import type { Skill } from '@entities/skill';
 import { useAiFormat } from '@features/job/model/useAiFormat';
 import { Form } from '@inertiajs/vue3';
+import { Sparkles } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -19,7 +20,6 @@ import { Input } from '@shared/ui/input';
 import { Label } from '@shared/ui/label';
 import { Spinner } from '@shared/ui/spinner';
 import { TagInput } from '@shared/ui/tag-input';
-import { Sparkles } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 import JobController from '@/actions/App/Http/Controllers/JobController';

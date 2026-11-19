@@ -4,14 +4,8 @@ import type { JobTask } from '@entities/job-task';
 import { AddTaskDialog } from '@features/job-task/add';
 import { EditTaskDialog } from '@features/job-task/edit';
 import { router } from '@inertiajs/vue3';
+import { Check, ChevronDown, CircleDashed, ListTodo, Plus } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
-import {
-    Check,
-    ChevronDown,
-    CircleDashed,
-    ListTodo,
-    Plus,
-} from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 import JobTaskController from '@/actions/App/Http/Controllers/JobTaskController';

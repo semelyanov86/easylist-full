@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Briefcase, CheckCircle, ShoppingCart } from 'lucide-vue-next';
+import { Briefcase, CheckCircle, ShoppingCart } from '@lucide/vue';
 
 import JobTrackerShowcase from './JobTrackerShowcase.vue';
 import ShoppingListsShowcase from './ShoppingListsShowcase.vue';

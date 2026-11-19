@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CompanyInfoDetails } from '@entities/company-info';
-import { ArrowUpRight, Building2, Calendar, MapPin } from 'lucide-vue-next';
+import { ArrowUpRight, Building2, Calendar, MapPin } from '@lucide/vue';
 
 type LinkItem = {
     label: string;

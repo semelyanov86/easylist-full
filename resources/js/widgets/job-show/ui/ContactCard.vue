@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { Contact } from '@entities/contact';
-import { formatRelativeDate } from '@shared/lib/format';
 import {
     Briefcase,
-    Facebook,
-    Linkedin,
     Mail,
     MapPin,
     MessageCircle,
@@ -12,7 +9,9 @@ import {
     Pencil,
     Phone,
     Trash2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { formatRelativeDate } from '@shared/lib/format';
+import { FacebookIcon, LinkedinIcon } from '@shared/ui/brand-icon';
 import { ref } from 'vue';
 
 type Props = {
@@ -223,7 +222,7 @@ const hasContactInfo = (contact: Contact): boolean => {
                     class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-status-blue/10 hover:text-status-blue dark:hover:bg-status-blue/15"
                     title="LinkedIn"
                 >
-                    <Linkedin class="size-3.5" />
+                    <LinkedinIcon class="size-3.5" />
                 </a>
                 <a
                     v-if="contact.facebook_url"
@@ -233,7 +232,7 @@ const hasContactInfo = (contact: Contact): boolean => {
                     class="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-status-indigo/10 hover:text-status-indigo dark:hover:bg-status-indigo/15"
                     title="Facebook"
                 >
-                    <Facebook class="size-3.5" />
+                    <FacebookIcon class="size-3.5" />
                 </a>
                 <a
                     v-if="contact.whatsapp_url"

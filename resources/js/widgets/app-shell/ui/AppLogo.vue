@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { Briefcase } from '@lucide/vue';
 import { useSidebar } from '@shared/ui/sidebar';
-import { Briefcase } from 'lucide-vue-next';
 
 const { open } = useSidebar();
 </script>

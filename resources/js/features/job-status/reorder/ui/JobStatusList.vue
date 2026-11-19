@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { JobStatus } from '@entities/job-status';
 import { router } from '@inertiajs/vue3';
+import { GripVertical, Pencil, Trash2 } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
-import { GripVertical, Pencil, Trash2 } from 'lucide-vue-next';
 import Sortable from 'sortablejs';
 import { onMounted, ref, watch } from 'vue';
 

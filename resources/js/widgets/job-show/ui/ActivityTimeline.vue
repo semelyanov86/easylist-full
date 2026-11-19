@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ActivityTimelineItem } from '@entities/activity';
-import { Badge } from '@shared/ui/badge';
 import {
     ArrowRight,
     ArrowRightLeft,
@@ -10,7 +9,8 @@ import {
     Pencil,
     Plus,
     Trash2,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { Badge } from '@shared/ui/badge';
 import type { Component } from 'vue';
 
 type Props = {
@@ -131,8 +131,7 @@ const getChangedFields = (
     changes: Record<string, unknown>,
 ): string[] | null => {
     const attributes = changes.attributes as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
     if (!attributes) {
         return null;
     }

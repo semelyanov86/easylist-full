@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ArrowRight, Sparkles } from 'lucide-vue-next';
+import { ArrowRight, Sparkles } from '@lucide/vue';
 
 import { register } from '@/routes';
 

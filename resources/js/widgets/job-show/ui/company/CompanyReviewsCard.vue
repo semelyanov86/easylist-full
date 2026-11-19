@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CompanyReviews } from '@entities/company-info';
+import { Star, ThumbsDown, ThumbsUp } from '@lucide/vue';
 import { Badge } from '@shared/ui/badge';
-import { Star, ThumbsDown, ThumbsUp } from 'lucide-vue-next';
 
 type Props = {
     reviews: CompanyReviews;

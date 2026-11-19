@@ -2,6 +2,7 @@
 import UserInfo from '@entities/user/ui/UserInfo.vue';
 import UserMenuContent from '@entities/user/ui/UserMenuContent.vue';
 import { usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown } from '@lucide/vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,7 +14,6 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@shared/ui/sidebar';
-import { ChevronsUpDown } from 'lucide-vue-next';
 
 const page = usePage();
 const user = page.props.auth.user;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
+import { LogOut, Settings } from '@lucide/vue';
 import type { User } from '@shared/types';
 import {
     DropdownMenuGroup,
@@ -7,7 +8,6 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@shared/ui/dropdown-menu';
-import { LogOut, Settings } from 'lucide-vue-next';
 
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';

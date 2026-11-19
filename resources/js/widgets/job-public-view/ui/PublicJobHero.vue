@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { JobPublicView } from '@entities/job';
+import { Building2, Calendar, ExternalLink, MapPin } from '@lucide/vue';
 import { Badge } from '@shared/ui/badge';
-import { Building2, Calendar, ExternalLink, MapPin } from 'lucide-vue-next';
 
 type Props = {
     job: JobPublicView;

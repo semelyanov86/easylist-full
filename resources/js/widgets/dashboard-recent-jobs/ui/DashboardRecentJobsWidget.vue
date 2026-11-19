@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { DashboardJobItem } from '@entities/job';
 import { Link } from '@inertiajs/vue3';
+import { Briefcase, Clock } from '@lucide/vue';
 import { formatRelativeDate } from '@shared/lib/format';
-import { Briefcase, Clock } from 'lucide-vue-next';
 
 import { show } from '@/routes/jobs';
 

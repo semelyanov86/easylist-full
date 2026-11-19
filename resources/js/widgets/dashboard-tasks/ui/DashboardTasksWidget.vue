@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { DashboardPendingTask } from '@entities/job-task';
 import { Link, router } from '@inertiajs/vue3';
+import { Calendar, CheckCircle2, ListTodo } from '@lucide/vue';
 import { Checkbox } from '@shared/ui/checkbox';
-import { Calendar, CheckCircle2, ListTodo } from 'lucide-vue-next';
 
 import { toggle } from '@/routes/job-tasks';
 import { show } from '@/routes/jobs';

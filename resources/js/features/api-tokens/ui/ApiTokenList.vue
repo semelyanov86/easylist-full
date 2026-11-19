@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { Key, Trash2 } from '@lucide/vue';
 import type { ApiToken } from '@shared/types';
 import { Button } from '@shared/ui/button';
-import { Key, Trash2 } from 'lucide-vue-next';
 
 type Props = {
     tokens: ApiToken[];

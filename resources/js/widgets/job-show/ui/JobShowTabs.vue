@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { JobShowTab, JobShowTabId } from '@entities/job';
-import { Lock } from 'lucide-vue-next';
+import { Lock } from '@lucide/vue';
 
 type Props = {
     tabs: JobShowTab[];

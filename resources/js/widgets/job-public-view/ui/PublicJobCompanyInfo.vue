@@ -6,10 +6,10 @@ import {
     Factory,
     Globe,
     Landmark,
-    Linkedin,
     TrendingUp,
     Users,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
+import { LinkedinIcon } from '@shared/ui/brand-icon';
 import { computed } from 'vue';
 
 type Props = {
@@ -90,7 +90,7 @@ const companyDetails = computed(() => {
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
                 >
-                    <Linkedin class="size-3.5" />
+                    <LinkedinIcon class="size-3.5" />
                     LinkedIn
                 </a>
             </div>

@@ -7,7 +7,7 @@ import {
     MapPin,
     TrendingUp,
     Users,
-} from 'lucide-vue-next';
+} from '@lucide/vue';
 import { computed } from 'vue';
 
 type Props = {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Job, KanbanColumn } from '@entities/job';
-import { Briefcase, Plus } from 'lucide-vue-next';
+import { Briefcase, Plus } from '@lucide/vue';
 
 import KanbanCard from './KanbanCard.vue';
 

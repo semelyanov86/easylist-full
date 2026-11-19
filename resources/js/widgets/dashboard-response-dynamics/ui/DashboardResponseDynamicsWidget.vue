@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DashboardResponsePoint } from '@entities/job';
-import { ArrowDown, ArrowUp, Minus, TrendingUp } from 'lucide-vue-next';
+import { ArrowDown, ArrowUp, Minus, TrendingUp } from '@lucide/vue';
 import { type Component, computed } from 'vue';
 
 type Props = {

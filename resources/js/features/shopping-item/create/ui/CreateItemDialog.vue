@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
+import { FileUp, Hash, Ruler, ShoppingBag, Tag, Wallet } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import { Button } from '@shared/ui/button';
 import {
@@ -12,7 +13,6 @@ import {
 } from '@shared/ui/dialog';
 import { Input } from '@shared/ui/input';
 import { Label } from '@shared/ui/label';
-import { FileUp, Hash, Ruler, ShoppingBag, Tag, Wallet } from 'lucide-vue-next';
 import { ref } from 'vue';
 
 import ShoppingItemController from '@/actions/App/Http/Controllers/Shopping/ShoppingItemController';

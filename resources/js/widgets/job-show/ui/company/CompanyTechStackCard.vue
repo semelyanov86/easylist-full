@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { Code2 } from '@lucide/vue';
 import { Badge } from '@shared/ui/badge';
-import { Code2 } from 'lucide-vue-next';
 
 type Props = {
     techStack: string[];

@@ -1,5 +1,6 @@
 import type { Skill } from '@entities/skill';
 import { router } from '@inertiajs/vue3';
+import { jsonHeaders } from '@shared/lib/http';
 import { ref } from 'vue';
 
 import AiExtractJobTagsController from '@/actions/App/Http/Controllers/AiExtractJobTagsController';
@@ -16,22 +17,11 @@ export function useAiTagExtractor() {
         error.value = null;
 
         try {
-            const xsrfToken = document.cookie
-                .split('; ')
-                .find((row) => row.startsWith('XSRF-TOKEN='))
-                ?.split('=')[1];
-
             const response = await fetch(
                 AiExtractJobTagsController.url(jobId),
                 {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-XSRF-TOKEN': xsrfToken
-                            ? decodeURIComponent(xsrfToken)
-                            : '',
-                    },
+                    headers: jsonHeaders(),
                     credentials: 'same-origin',
                 },
             );

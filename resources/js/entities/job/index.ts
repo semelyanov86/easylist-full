@@ -60,12 +60,7 @@ export type PaginatedJobs = {
 };
 
 export type JobShowTabId =
-    | 'overview'
-    | 'comments'
-    | 'documents'
-    | 'company'
-    | 'contacts'
-    | 'tasks';
+    'overview' | 'comments' | 'documents' | 'company' | 'contacts' | 'tasks';
 
 export type JobShowTab = {
     id: JobShowTabId;
