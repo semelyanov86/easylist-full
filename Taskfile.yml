@@ -3,190 +3,13 @@ version: '3'
 vars:
   APP_ENV: '{{.APP_ENV | default "production"}}'
   DC: 'docker compose --env-file .env.{{.APP_ENV}} -f compose.yml'
-  APP_CONTAINER: 'easylist_app_{{.APP_ENV}}'
+  # Имя сервиса приложения в compose.yml (не имя контейнера easylist_app_<env>)
+  APP_SERVICE: app
 
 tasks:
-  vendor:
-    desc: "Compile vendor folder"
-    cmds:
-      - "{{.EXEC_PHP}} composer install"
-      - "{{.EXEC_PHP}} touch vendor"
-    sources:
-      - composer.json
-      - composer.lock
-    vars:
-      EXEC_PHP:
-        sh: 'if [ "{{.DOCKER}}" = "true" ]; then echo "docker-compose exec -it php"; else echo ""; fi'
-
-  var:
-    desc: "Make sure that folder var exists"
-    cmds:
-      - mkdir -p var
-
-  up:
-    desc: "Запустить все контейнеры (APP_ENV=production|staging)"
-    cmds:
-      - '{{.DC}} up --detach --remove-orphans'
-    deps: [var]
-
-  down:
-    desc: "Остановить все контейнеры"
-    cmds:
-      - '{{.DC}} down --remove-orphans'
-
-  php:
-    desc: "Run container in PHP"
-    cmds:
-      - "{{.EXEC_PHP}} {{.CMD}}"
-    vars:
-      EXEC_PHP:
-        sh: 'if [ "{{.DOCKER}}" = "true" ]; then echo "docker-compose exec -it php"; else echo ""; fi'
-      CMD:
-        sh: 'echo "{{.CMD}}"'
-
-  restart:
-    desc: "Перезапустить контейнер приложения"
-    cmds:
-      - '{{.DC}} restart app'
-
-  check:
-    desc: "Run all checkers"
-    cmds:
-      - task: composer-validate
-      - task: composer-audit
-      - task: rector
-      - task: phpstan
-      - task: audit
-      - npm run check
-      - task: build
-
-  type-check:
-    desc: "Run checker in typescript"
-    cmds:
-      - npm run typecheck
-      - npm run lint
-
-  fix:
-    desc: "Run all fixers"
-    cmds:
-      - task: fixcs
-      - task: lintfix
-      - task: rector-fix
-      - task: composer-normalize
-
-  composer-validate:
-    desc: "Validate composer.json and composer.lock using composer validate"
-    cmds:
-      - "{{.EXEC_PHP}} composer validate --strict --no-check-publish"
-
-  composer-audit:
-    desc: "Try to find vulnerabilities in Composer using composer audit"
-    cmds:
-      - "{{.EXEC_PHP}} composer audit"
-
-  audit:
-    desc: "Find all vulnerabilities in front end and backend"
-    cmds:
-      - task: composer-audit
-
-  generate:
-    desc: "Generate list of named routes for frontend"
-    cmds:
-      - "php artisan ziggy:generate"
-
-  lint:
-    desc: "Check PHP code style using linter"
-    cmds:
-      - "{{.EXEC_PHP}} composer lint"
-    deps: [var, vendor]
-
-  lintfix:
-    desc: "Check JS code style using prettier"
-    cmds:
-      - "npm run format"
-
-  eslint:
-    desc: "Check JS code style using prettier"
-    cmds:
-      - "npm run lint:fix"
-
-  phpcs:
-    desc: "Check PHP code style using PHP CS Fixer"
-    cmds:
-      - "{{.EXEC_PHP}} composer phpcs-check"
-    deps: [var, vendor]
-
-  fixcs:
-    desc: "Fix PHP code style errors using PHP CS Fixer"
-    cmds:
-      - "{{.EXEC_PHP}} composer phpcs"
-    deps: [var, vendor]
-
-  phpstan:
-    desc: "Run full static PHP code analysis using PHPStan"
-    cmds:
-      - "{{.EXEC_PHP}} composer phpstan"
-    deps: [var, vendor]
-
-  rector:
-    desc: "Run php code analysis using Rector"
-    cmds:
-      - "{{.EXEC_PHP}} composer rector-check"
-    deps: [var, vendor]
-
-  rector-fix:
-    desc: "Run code fixing process using Rector"
-    cmds:
-      - "{{.EXEC_PHP}} composer rector"
-    deps: [var, vendor]
-
-  test:
-    desc: "Run phpunit tests"
-    cmds:
-      - "{{.EXEC_PHP}} composer test"
-
-  test:e2e:
-    desc: "Реальные e2e-тесты polza.ai (платные запросы, нужен POLZA_API_KEY в .env)"
-    cmd: "POLZA_E2E_LIVE=1 php artisan test --group=e2e-polza"
-
-  test-stop:
-    desc: "Run phpunit tests"
-    cmds:
-      - "./vendor/bin/phpunit --stop-on-error --stop-on-failure --colors=always"
-
-  testjs:
-    desc: "Run javascript tests"
-    cmd: "npm run test"
-
-  composer-normalize:
-    desc: "Normalize composer.json"
-    cmds:
-      - "{{.EXEC_PHP}} composer normalize"
-    deps: [vendor]
-
-  start:
-    desc: "Запустить Octane локально (FrankenPHP)"
-    cmd: "php artisan octane:frankenphp --host=127.0.0.1 --port=8000"
-
-  notstart:
-    desc: "Start Reverb notification server"
-    cmd: 'php artisan reverb:start --host="0.0.0.0" --port=8080'
-
-  start-dev:
-    desc: "Запустить Octane локально с авто-перезагрузкой"
-    cmd: "php artisan octane:frankenphp --host=127.0.0.1 --port=8000 --watch"
-
-  clean:
-    desc: "Run all cleaning commands"
-    cmds:
-      - "php artisan optimize:clear"
-    vars:
-      IMPORT_LIMIT:
-        sh: 'echo "${IMPORT_LIMIT}"'
-
-  debug:
-    desc: "Run debug command"
-    cmd: "php artisan debug"
+  # ----------------------------------------------------------------------------
+  # Установка
+  # ----------------------------------------------------------------------------
 
   install:
     desc: "Первоначальная установка для локальной разработки"
@@ -198,6 +21,27 @@ tasks:
       - "php artisan migrate:fresh --seed"
       - "php artisan storage:link"
       - "npm run build"
+
+  vendor:
+    desc: "Установить Composer-зависимости (только если изменились composer.json/composer.lock)"
+    cmds:
+      - "composer install"
+      - "touch vendor"
+    sources:
+      - composer.json
+      - composer.lock
+
+  # ----------------------------------------------------------------------------
+  # Локальная разработка
+  # ----------------------------------------------------------------------------
+
+  start:
+    desc: "Запустить Octane локально (FrankenPHP)"
+    cmd: "php artisan octane:frankenphp --host=127.0.0.1 --port=8000"
+
+  start-dev:
+    desc: "Запустить Octane локально с авто-перезагрузкой"
+    cmd: "php artisan octane:frankenphp --host=127.0.0.1 --port=8000 --watch"
 
   dev:
     desc: "Dev режим: Docker (APP_ENV=local, 8080/8443) + dev-deps + Vite HMR + авто-reload Octane"
@@ -224,9 +68,137 @@ tasks:
       'app/**/*.php' 'routes/**/*.php' 'config/**/*.php' 'resources/views/**/*.php'
       --command 'docker exec easylist_app_local php artisan octane:reload'
 
+  work:
+    desc: "Запустить обработчик очереди"
+    cmd: "php artisan queue:work"
+
+  generate:
+    desc: "Сгенерировать TS-функции роутов и экшенов (Wayfinder)"
+    cmd: "php artisan wayfinder:generate --with-form"
+
   build:
-    desc: "Run in production mode"
+    desc: "Собрать фронтенд для production (vite build)"
     cmd: "npm run build"
+
+  clean:
+    desc: "Очистить все кэши Laravel"
+    cmd: "php artisan optimize:clear"
+
+  debug:
+    desc: "Запустить отладочную команду (php artisan debug)"
+    cmd: "php artisan debug"
+
+  context:
+    desc: "Сгенерировать контекстные файлы для LLM (ctx, см. context.yml)"
+    cmd: "ctx generate"
+
+  # ----------------------------------------------------------------------------
+  # Качество кода
+  # ----------------------------------------------------------------------------
+
+  all:
+    desc: "Полная проверка перед коммитом: исправления + проверки + тесты"
+    cmds:
+      - task: fix
+      - task: check
+      - task: test
+
+  check:
+    desc: "Все проверки без изменения кода: composer, Rector, PHPStan, фронтенд, сборка"
+    cmds:
+      - task: composer-validate
+      - task: composer-audit
+      - task: rector
+      - task: phpstan
+      - npm run check
+      - task: build
+
+  fix:
+    desc: "Все автоисправления: Rector, Pint, ESLint, Prettier, composer normalize"
+    cmds:
+      - task: rector-fix
+      - task: fixcs
+      - task: eslint
+      - task: lintfix
+      - task: composer-normalize
+
+  type-check:
+    desc: "Проверить TypeScript (vue-tsc) и ESLint"
+    cmds:
+      - npm run typecheck
+      - npm run lint
+
+  composer-validate:
+    desc: "Проверить composer.json и composer.lock"
+    cmd: "composer validate --strict --no-check-publish"
+
+  composer-audit:
+    desc: "Проверить Composer-зависимости на уязвимости"
+    aliases: [audit]
+    cmd: "composer audit"
+
+  composer-normalize:
+    desc: "Нормализовать composer.json"
+    cmd: "composer normalize"
+    deps: [vendor]
+
+  lint:
+    desc: "Проверить синтаксис PHP (phplint)"
+    cmd: "composer lint"
+    deps: [vendor]
+
+  phpcs:
+    desc: "Проверить стиль PHP (Pint, без изменений)"
+    cmd: "composer phpcs-check"
+    deps: [vendor]
+
+  fixcs:
+    desc: "Исправить стиль PHP (Pint)"
+    cmd: "composer phpcs"
+    deps: [vendor]
+
+  phpstan:
+    desc: "Статический анализ PHP (PHPStan, уровень max)"
+    cmd: "composer phpstan"
+    deps: [vendor]
+
+  rector:
+    desc: "Проверить PHP через Rector (dry-run)"
+    cmd: "composer rector-check"
+    deps: [vendor]
+
+  rector-fix:
+    desc: "Применить исправления Rector"
+    cmd: "composer rector"
+    deps: [vendor]
+
+  eslint:
+    desc: "Исправить ошибки ESLint"
+    cmd: "npm run lint:fix"
+
+  lintfix:
+    desc: "Отформатировать фронтенд (Prettier)"
+    cmd: "npm run format"
+
+  # ----------------------------------------------------------------------------
+  # Тесты
+  # ----------------------------------------------------------------------------
+
+  test:
+    desc: "Проверка стиля (Pint) + все PHPUnit-тесты"
+    cmd: "composer test"
+
+  test-stop:
+    desc: "PHPUnit-тесты с остановкой на первой ошибке"
+    cmd: "./vendor/bin/phpunit --stop-on-error --stop-on-failure --colors=always"
+
+  test:e2e:
+    desc: "Реальные e2e-тесты polza.ai (платные запросы, нужен POLZA_API_KEY в .env)"
+    cmd: "POLZA_E2E_LIVE=1 php artisan test --group=e2e-polza"
+
+  # ----------------------------------------------------------------------------
+  # Production (vds01, Octane RoadRunner под systemd)
+  # ----------------------------------------------------------------------------
 
   deploy:
     desc: "Ручной деплой на прод (штатно деплоит GitHub Actions при push в main). Сборка на сервере, Octane — systemd octane-easylist (RoadRunner)."
@@ -241,91 +213,75 @@ tasks:
       run php "$APP/artisan" migrate --force;
       run php "$APP/artisan" optimize:clear;
       sudo systemctl reload octane-easylist.service'
-  work:
-    desc: "Run queue jobs"
-    cmd: "php artisan queue:work"
 
-  status:
-    desc: "Статус всех контейнеров"
-    cmd: '{{.DC}} ps'
+  ssh:
+    desc: "Подключиться к прод-серверу в каталог приложения"
+    cmd: "ssh -t sergey@sergeyem.ru 'cd /var/www/easylist/current && exec $SHELL -l'"
 
-  logs:
-    desc: "Логи контейнера (SERVICE=app|worker|scheduler|nginx|db|redis)"
-    cmd: '{{.DC}} logs --follow --tail=100 {{.SERVICE | default "app"}}'
+  # ----------------------------------------------------------------------------
+  # Docker (compose.yml: FrankenPHP + Nginx + MySQL + Redis; APP_ENV=production|local)
+  # ----------------------------------------------------------------------------
+
+  up:
+    desc: "Запустить все контейнеры (APP_ENV=production|local)"
+    cmd: '{{.DC}} up --detach --remove-orphans'
+
+  down:
+    desc: "Остановить все контейнеры"
+    cmd: '{{.DC}} down --remove-orphans'
 
   reload:
-    desc: "Горячая перезагрузка Octane (без остановки)"
-    cmd: '{{.DC}} exec {{.APP_CONTAINER}} php artisan octane:reload'
-
-  all:
-    desc: "Run all deployment checks"
-    cmds:
-      - task: fix
-      - task: check
-      - task: test
-
-  # ----------------------------------------------------------------------------
-  # Docker
-  # ----------------------------------------------------------------------------
+    desc: "Горячая перезагрузка Octane в контейнере (без остановки)"
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} php artisan octane:reload'
 
   docker:build:
-    desc: "Собрать все Docker-образы (APP_ENV=production|staging)"
-    cmds:
-      - '{{.DC}} build'
+    desc: "Собрать все Docker-образы"
+    cmd: '{{.DC}} build'
 
   docker:build-no-cache:
     desc: "Пересобрать образы без кэша"
-    cmds:
-      - '{{.DC}} build --no-cache'
+    cmd: '{{.DC}} build --no-cache'
 
   docker:ps:
     desc: "Список контейнеров и их статус"
+    aliases: [status]
     cmd: '{{.DC}} ps'
-
-  docker:shell:
-    desc: "Открыть bash-сессию внутри контейнера приложения"
-    interactive: true
-    cmd: '{{.DC}} exec {{.APP_CONTAINER}} bash'
-
-  docker:artisan:
-    desc: "Запустить artisan-команду в контейнере (CMD='migrate --force')"
-    cmds:
-      - '{{.DC}} exec {{.APP_CONTAINER}} php artisan {{.CMD}}'
-
-  docker:migrate:
-    desc: "Запустить миграции внутри контейнера"
-    cmds:
-      - '{{.DC}} exec {{.APP_CONTAINER}} php artisan migrate --force'
-
-  docker:optimize:
-    desc: "Запустить php artisan optimize внутри контейнера"
-    cmds:
-      - '{{.DC}} exec {{.APP_CONTAINER}} php artisan optimize'
-
-  docker:optimize-clear:
-    desc: "Очистить все кэши внутри контейнера"
-    cmds:
-      - '{{.DC}} exec {{.APP_CONTAINER}} php artisan optimize:clear'
 
   docker:logs:
     desc: "Следить за логами контейнера (SERVICE=app|worker|scheduler|nginx|db|redis)"
+    aliases: [logs]
     cmd: '{{.DC}} logs --follow --tail=200 {{.SERVICE | default "app"}}'
 
   docker:restart:
-    desc: "Перезапустить конкретный контейнер (SERVICE=app|worker|scheduler)"
-    cmds:
-      - '{{.DC}} restart {{.SERVICE | default "app"}}'
+    desc: "Перезапустить сервис (SERVICE=app|worker|scheduler, по умолчанию app)"
+    aliases: [restart]
+    cmd: '{{.DC}} restart {{.SERVICE | default "app"}}'
+
+  docker:shell:
+    desc: "Открыть shell внутри контейнера приложения"
+    interactive: true
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} bash'
+
+  docker:artisan:
+    desc: "Запустить artisan-команду в контейнере (CMD='migrate --force')"
+    requires:
+      vars: [CMD]
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} php artisan {{.CMD}}'
+
+  docker:migrate:
+    desc: "Запустить миграции внутри контейнера"
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} php artisan migrate --force'
+
+  docker:optimize:
+    desc: "Запустить php artisan optimize внутри контейнера"
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} php artisan optimize'
+
+  docker:optimize-clear:
+    desc: "Очистить все кэши внутри контейнера"
+    cmd: '{{.DC}} exec {{.APP_SERVICE}} php artisan optimize:clear'
 
   docker:prune:
     desc: "Удалить остановленные контейнеры и неиспользуемые образы"
     cmds:
       - docker image prune -f
       - docker container prune -f
-
-  ssh:
-    desc: "Connect to server via ssh"
-    cmd: "ssh -t sergey@sergeyem.ru 'cd /var/www/easylist/current && exec $SHELL -l'"
-
-  context:
-    desc: "Generate context files for LLM"
-    cmd: "ctx generate"
