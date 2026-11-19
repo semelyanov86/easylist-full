@@ -10,13 +10,32 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laragear\WebAuthn\Contracts\WebAuthnAuthenticatable;
-use Laragear\WebAuthn\WebAuthnAuthentication;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 
-class User extends Authenticatable implements WebAuthnAuthenticatable
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'is_premium',
+    'jobs_view_mode',
+    'ticktick_token',
+    'ticktick_list_id',
+    'about_me',
+])]
+#[Hidden([
+    'password',
+    'two_factor_secret',
+    'two_factor_recovery_codes',
+    'remember_token',
+    'ticktick_token',
+])]
+class User extends Authenticatable implements PasskeyUser
 {
     use HasApiTokens;
 
@@ -24,43 +43,14 @@ class User extends Authenticatable implements WebAuthnAuthenticatable
     use HasFactory;
 
     use Notifiable;
+    use PasskeyAuthenticatable;
     use TwoFactorAuthenticatable;
-    use WebAuthnAuthentication;
 
     /**
      * @var array<string, mixed>
      */
     protected $attributes = [
         'jobs_view_mode' => 'table',
-    ];
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'is_premium',
-        'jobs_view_mode',
-        'ticktick_token',
-        'ticktick_list_id',
-        'about_me',
-    ];
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
-        'remember_token',
-        'ticktick_token',
     ];
 
     /**

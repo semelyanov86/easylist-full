@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { SecurityKey } from '@entities/security-key';
+import { SecurityKeyManager } from '@features/security-key';
 import { SettingsLayout } from '@features/settings';
 import { TwoFactorManager } from '@features/two-factor';
-import { WebAuthnManager } from '@features/webauthn';
 import { Head } from '@inertiajs/vue3';
-import type { BreadcrumbItem, WebAuthnCredential } from '@shared/types';
+import type { BreadcrumbItem } from '@shared/types';
 import { Separator } from '@shared/ui/separator';
 import { AppLayout } from '@widgets/app-shell';
 
@@ -12,11 +13,11 @@ import { show } from '@/routes/two-factor';
 type Props = {
     requiresConfirmation?: boolean;
     twoFactorEnabled?: boolean;
-    webauthnCredentials?: WebAuthnCredential[];
+    securityKeys?: SecurityKey[];
 };
 
 withDefaults(defineProps<Props>(), {
-    webauthnCredentials: () => [],
+    securityKeys: () => [],
 });
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -41,7 +42,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
             <Separator />
 
-            <WebAuthnManager :credentials="webauthnCredentials" />
+            <SecurityKeyManager :security-keys="securityKeys" />
         </SettingsLayout>
     </AppLayout>
 </template>

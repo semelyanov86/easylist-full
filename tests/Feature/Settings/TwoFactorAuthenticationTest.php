@@ -94,7 +94,7 @@ class TwoFactorAuthenticationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_two_factor_settings_page_includes_webauthn_credentials(): void
+    public function test_two_factor_settings_page_includes_security_keys(): void
     {
         if (! Features::canManageTwoFactorAuthentication()) {
             $this->markTestSkipped('Two-factor authentication is not enabled.');
@@ -105,7 +105,7 @@ class TwoFactorAuthenticationTest extends TestCase
             'confirmPassword' => true,
         ]);
 
-        $user = User::factory()->withWebAuthn('My YubiKey')->create();
+        $user = User::factory()->withSecurityKey('My YubiKey')->create();
 
         $this->actingAs($user)
             ->withSession(['auth.password_confirmed_at' => time()])
@@ -114,12 +114,13 @@ class TwoFactorAuthenticationTest extends TestCase
             ->assertInertia(
                 fn (Assert $page) => $page
                     ->component('settings/TwoFactor')
-                    ->has('webauthnCredentials', 1)
-                    ->where('webauthnCredentials.0.alias', 'My YubiKey')
+                    ->has('securityKeys', 1)
+                    ->where('securityKeys.0.name', 'My YubiKey')
+                    ->where('securityKeys.0.last_used_at', null)
             );
     }
 
-    public function test_two_factor_settings_page_returns_empty_webauthn_credentials_when_none(): void
+    public function test_two_factor_settings_page_returns_empty_security_keys_when_none(): void
     {
         if (! Features::canManageTwoFactorAuthentication()) {
             $this->markTestSkipped('Two-factor authentication is not enabled.');
@@ -139,7 +140,7 @@ class TwoFactorAuthenticationTest extends TestCase
             ->assertInertia(
                 fn (Assert $page) => $page
                     ->component('settings/TwoFactor')
-                    ->has('webauthnCredentials', 0)
+                    ->has('securityKeys', 0)
             );
     }
 }

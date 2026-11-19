@@ -7,7 +7,6 @@ namespace Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
 use App\Models\User;
 
 /**
@@ -84,22 +83,24 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the model has a WebAuthn credential registered.
+     * Пользователь с зарегистрированным аппаратным ключом безопасности (второй фактор).
      */
-    public function withWebAuthn(string $alias = 'Test Key'): static
+    public function withSecurityKey(string $name = 'Test Key'): static
     {
-        return $this->afterCreating(function (User $user) use ($alias): void {
-            WebAuthnCredential::forceCreate([
-                'id' => Str::random(64),
-                'authenticatable_type' => $user->getMorphClass(),
-                'authenticatable_id' => $user->getKey(),
-                'user_id' => Str::uuid()->toString(),
-                'alias' => $alias,
-                'counter' => 0,
-                'rp_id' => 'localhost',
-                'origin' => 'http://localhost',
-                'public_key' => encrypt('test-public-key'),
-                'attestation_format' => 'none',
+        return $this->afterCreating(function (User $user) use ($name): void {
+            $credentialId = rtrim(strtr(base64_encode(Str::random(32)), '+/', '-_'), '=');
+
+            $user->passkeys()->create([
+                'name' => $name,
+                'credential_id' => $credentialId,
+                'credential' => [
+                    'publicKeyCredentialId' => $credentialId,
+                    'type' => 'public-key',
+                    'transports' => ['usb'],
+                    'attestationType' => 'none',
+                    'aaguid' => '00000000-0000-0000-0000-000000000000',
+                    'counter' => 0,
+                ],
             ]);
         });
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Fortify;
 
 use App\Enums\TwoFactorMethod;
-use Laragear\WebAuthn\Contracts\WebAuthnAuthenticatable;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -13,7 +12,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Расширение стандартного Fortify pipeline: учитывает и TOTP, и WebAuthn credentials.
+ * Расширение стандартного Fortify pipeline: учитывает и TOTP, и аппаратные ключи безопасности (WebAuthn).
  */
 class CustomRedirectIfTwoFactor extends RedirectIfTwoFactorAuthenticatable
 {
@@ -98,14 +97,10 @@ class CustomRedirectIfTwoFactor extends RedirectIfTwoFactorAuthenticatable
     }
 
     /**
-     * Проверяет, есть ли активные WebAuthn credentials у пользователя.
+     * Проверяет, зарегистрированы ли у пользователя ключи безопасности.
      */
     private function hasWebAuthnCredentials(mixed $user): bool
     {
-        if (! $user instanceof WebAuthnAuthenticatable) {
-            return false;
-        }
-
-        return $user->webAuthnCredentials()->whereNull('disabled_at')->exists();
+        return $user instanceof User && $user->hasPasskeysEnabled();
     }
 }

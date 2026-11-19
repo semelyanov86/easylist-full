@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { KeyRound } from '@lucide/vue';
 import { Button } from '@shared/ui/button';
 import {
     Dialog,
@@ -9,33 +10,38 @@ import {
     DialogTitle,
 } from '@shared/ui/dialog';
 import { Input } from '@shared/ui/input';
-import { KeyRound } from 'lucide-vue-next';
 import { ref } from 'vue';
 
-import { useWebAuthn } from '../model/useWebAuthn';
+import { useSecurityKey } from '../model/useSecurityKey';
 
 const emit = defineEmits<{
     registered: [];
 }>();
 
-const { register, loading, error } = useWebAuthn();
+const { register, loading, error } = useSecurityKey();
 
 const showDialog = ref<boolean>(false);
-const alias = ref<string>('');
+const name = ref<string>('');
 
 const handleRegister = async (): Promise<void> => {
-    const success = await register(alias.value);
+    if (!name.value.trim()) {
+        error.value = 'Укажите название ключа.';
+
+        return;
+    }
+
+    const success = await register(name.value);
 
     if (success) {
         showDialog.value = false;
-        alias.value = '';
+        name.value = '';
         emit('registered');
     }
 };
 
 const openDialog = (): void => {
     error.value = null;
-    alias.value = '';
+    name.value = '';
     showDialog.value = true;
 };
 </script>
@@ -52,14 +58,14 @@ const openDialog = (): void => {
                 <DialogHeader>
                     <DialogTitle>Регистрация ключа безопасности</DialogTitle>
                     <DialogDescription>
-                        Введите название для ключа и следуйте инструкциям
-                        браузера.
+                        Введите название ключа, затем вставьте его и коснитесь,
+                        когда браузер попросит.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div class="space-y-4">
                     <Input
-                        v-model="alias"
+                        v-model="name"
                         placeholder="Например: YubiKey 5"
                         :disabled="loading"
                     />

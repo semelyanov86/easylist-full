@@ -52,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * Настройка login pipeline с поддержкой WebAuthn.
+     * Настройка login pipeline: второй фактор — TOTP или аппаратный ключ безопасности.
      */
     private function configureLoginPipeline(): void
     {
@@ -93,7 +93,6 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::twoFactorChallengeView(fn (Request $request) => Inertia::render('auth/TwoFactorChallenge', [
             'availableMethods' => $request->session()->get('login.2fa_methods', ['totp']),
-            'intendedUrl' => $request->session()->get('url.intended', '/dashboard'),
         ]));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));

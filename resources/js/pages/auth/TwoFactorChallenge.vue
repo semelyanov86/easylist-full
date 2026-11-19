@@ -1,25 +1,23 @@
 <script setup lang="ts">
-import { useWebAuthn } from '@features/webauthn/model/useWebAuthn';
+import { useSecurityKey } from '@features/security-key';
 import { Form, Head } from '@inertiajs/vue3';
+import { KeyRound } from '@lucide/vue';
 import InputError from '@shared/components/InputError.vue';
 import type { TwoFactorConfigContent } from '@shared/types';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@shared/ui/input-otp';
 import { AuthLayout } from '@widgets/auth';
-import { Fingerprint } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 import { store } from '@/routes/two-factor/login';
 
 type Props = {
     availableMethods?: string[];
-    intendedUrl?: string;
 };
 
 const props = withDefaults(defineProps<Props>(), {
     availableMethods: () => ['totp'],
-    intendedUrl: '/dashboard',
 });
 
 const hasTotp = computed<boolean>(() =>
@@ -39,7 +37,7 @@ const {
     authenticate,
     loading: webAuthnLoading,
     error: webAuthnError,
-} = useWebAuthn();
+} = useSecurityKey();
 
 const authConfigContent = computed<TwoFactorConfigContent>(() => {
     if (activeMethod.value === 'recovery') {
@@ -55,7 +53,7 @@ const authConfigContent = computed<TwoFactorConfigContent>(() => {
         return {
             title: 'Ключ безопасности',
             description:
-                'Используйте ваш аппаратный ключ безопасности для подтверждения входа.',
+                'Вставьте аппаратный ключ безопасности и коснитесь его для подтверждения входа.',
             buttonText: 'использовать код аутентификации',
         };
     }
@@ -80,7 +78,12 @@ const switchToMethod = (
 };
 
 const handleWebAuthnAuth = async (): Promise<void> => {
-    await authenticate(props.intendedUrl);
+    const redirect = await authenticate();
+
+    if (redirect) {
+        // Полная перезагрузка: после входа сессия и CSRF-токен обновлены
+        window.location.assign(redirect);
+    }
 };
 </script>
 
@@ -101,7 +104,7 @@ const handleWebAuthnAuth = async (): Promise<void> => {
                         <div
                             class="flex size-16 items-center justify-center rounded-full border border-border bg-muted"
                         >
-                            <Fingerprint class="size-8 text-muted-foreground" />
+                            <KeyRound class="size-8 text-muted-foreground" />
                         </div>
 
                         <p

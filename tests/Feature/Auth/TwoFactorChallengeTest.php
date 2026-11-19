@@ -55,7 +55,7 @@ class TwoFactorChallengeTest extends TestCase
                 fn (Assert $page) => $page
                     ->component('auth/TwoFactorChallenge')
                     ->has('availableMethods')
-                    ->has('intendedUrl')
+                    ->missing('intendedUrl')
             );
     }
 }

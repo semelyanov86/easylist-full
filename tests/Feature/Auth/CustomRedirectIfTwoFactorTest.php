@@ -32,13 +32,13 @@ class CustomRedirectIfTwoFactorTest extends TestCase
         $this->assertEquals(['totp'], session('login.2fa_methods'));
     }
 
-    public function test_user_with_webauthn_only_gets_webauthn_method(): void
+    public function test_user_with_security_key_only_gets_webauthn_method(): void
     {
         if (! Features::canManageTwoFactorAuthentication()) {
             $this->markTestSkipped('Two-factor authentication is not enabled.');
         }
 
-        $user = User::factory()->withWebAuthn()->create();
+        $user = User::factory()->withSecurityKey()->create();
 
         $response = $this->post(route('login'), [
             'email' => $user->email,
@@ -56,7 +56,7 @@ class CustomRedirectIfTwoFactorTest extends TestCase
             $this->markTestSkipped('Two-factor authentication is not enabled.');
         }
 
-        $user = User::factory()->withTwoFactor()->withWebAuthn()->create();
+        $user = User::factory()->withTwoFactor()->withSecurityKey()->create();
 
         $response = $this->post(route('login'), [
             'email' => $user->email,
@@ -87,7 +87,7 @@ class CustomRedirectIfTwoFactorTest extends TestCase
             $this->markTestSkipped('Two-factor authentication is not enabled.');
         }
 
-        $user = User::factory()->withTwoFactor()->withWebAuthn()->create();
+        $user = User::factory()->withTwoFactor()->withSecurityKey()->create();
 
         $this->post(route('login'), [
             'email' => $user->email,
@@ -102,7 +102,7 @@ class CustomRedirectIfTwoFactorTest extends TestCase
                     ->component('auth/TwoFactorChallenge')
                     ->has('availableMethods')
                     ->where('availableMethods', ['totp', 'webauthn'])
-                    ->has('intendedUrl')
+                    ->missing('intendedUrl')
             );
     }
 }
