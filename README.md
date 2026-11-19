@@ -6,13 +6,15 @@
 
 | Слой          | Технологии                                                 |
 |---------------|------------------------------------------------------------|
-| Backend       | PHP 8.4, Laravel 12, Laravel Fortify, Laravel Sanctum      |
-| Frontend      | Vue 3, TypeScript, Inertia.js v2, Tailwind CSS v4          |
-| Сборка        | Vite 7, SSR                                                |
-| Маршрутизация | Laravel Wayfinder (type-safe TS-функции для роутов)        |
-| Качество кода | PHPStan (max), ESLint + FSD-плагин, Prettier, Pint, Rector |
-| Тесты         | PHPUnit 13                                                 |
-| Production    | Laravel Octane (Swoole), Supervisor, systemd               |
+| Backend       | PHP 8.5 (поддерживается ^8.4), Laravel 12, Fortify, Sanctum, WebAuthn, Pulse |
+| Frontend      | Vue 3, TypeScript, Inertia.js v2, Tailwind CSS v4, shadcn-vue (reka-ui)   |
+| Сборка        | Vite 7, SSR                                                               |
+| Маршрутизация | Laravel Wayfinder (type-safe TS-функции для роутов)                       |
+| ИИ            | polza.ai (по умолчанию) или Claude skill-сервер `ask.sergeyem.ru`          |
+| Качество кода | PHPStan (max), ESLint + FSD-плагин, Prettier, Pint, Rector                |
+| Тесты         | PHPUnit 13                                                                |
+| Production    | Laravel Octane (RoadRunner) под systemd, очереди — Supervisor, планировщик — cron |
+| Локально      | Octane (FrankenPHP) или Docker Compose (FrankenPHP + Nginx + MySQL + Redis) |
 
 ## Основные возможности
 
@@ -43,13 +45,20 @@
 
 ### AI-функции
 
-| Функция | Описание | Premium |
-|---------|----------|---------|
-| Анализ компании | Отзывы, новости, стек, ключевые ссылки | — |
-| Извлечение навыков | Автоматическое определение тегов из описания вакансии | — |
-| Поиск контактов | Поиск рекрутеров и HR по LinkedIn/email | — |
-| Форматирование текста | AI-форматирование описаний и заметок | Premium |
-| Сопроводительное письмо | Генерация персонализированного cover letter | Premium |
+Все AI-функции доступны только Premium-аккаунтам (`users.is_premium`, переключается командой `user:toggle-premium`).
+
+| Функция | Описание | Модель polza по умолчанию |
+|---------|----------|---------------------------|
+| Анализ компании | Отзывы, новости, стек, ключевые ссылки | `x-ai/grok-4.3` + веб-поиск |
+| Извлечение навыков | Автоматическое определение тегов из описания вакансии | `google/gemini-3.1-flash-lite` |
+| Поиск контактов | Поиск рекрутеров и HR по LinkedIn/email | `x-ai/grok-4.3` + веб-поиск |
+| Форматирование текста | AI-форматирование описаний и заметок | `google/gemini-3.1-flash-lite` |
+| Сопроводительное письмо | Генерация персонализированного cover letter | `google/gemini-3.1-pro-preview` |
+
+Провайдер выбирается переменной `AI_PROVIDER` (`config/ai.php`):
+
+- `polza` (по умолчанию) — прямые запросы к OpenAI-совместимому API polza.ai. Промпты хранятся в приложении: `resources/ai/prompts/*.md`, шаблон письма — `resources/ai/templates/cover-letter.tex`. Ключ — `POLZA_API_KEY`, модель любой задачи можно переопределить через `POLZA_MODEL_*`.
+- `claude` — прежний skill-сервер `ask.sergeyem.ru` (`AI_FORMATTER_URL`, `AI_FORMATTER_TOKEN`); промпты живут в скиллах на сервере.
 
 Поддерживается интеграция с claude и polza.
 
@@ -101,7 +110,7 @@
 
 ### REST API (v1)
 
-Полноценный API с аутентификацией через Sanctum:
+Полноценный API в формате JSON:API (`application/vnd.api+json`) с аутентификацией через Sanctum-токены. Спецификация — `documentation/openapi.yaml`.
 
 - `/api/v1/me` — текущий пользователь
 - `/api/v1/jobs` — CRUD вакансий, смена статуса, избранное, шаринг
@@ -114,30 +123,38 @@
 - `/api/v1/lists`, `/api/v1/items`, `/api/v1/folders` — списки покупок
 - Публичные эндпоинты: `/api/v1/public/jobs/{uuid}`, `/api/v1/links/{uuid}`
 
+### MCP-сервер
+
+В каталоге `mcp-server/` — отдельный TypeScript-пакет `@easylist/mcp`, который даёт AI-агентам (Claude и др.) доступ к EasyList через REST API. Есть stdio-режим (`bundle/easylist-mcp.cjs`) и HTTP-режим (`bundle/easylist-mcp-http.cjs`). Настройка — переменные `EASYLIST_API_URL`, `EASYLIST_API_TOKEN` (Sanctum-токен), для HTTP-режима также `MCP_SECRET` и `MCP_PORT`. Подробности — `mcp-server/README.md`.
+
 ## Архитектура
 
-**Backend** — Domain-Driven Design (DDD): тонкие контроллеры, бизнес-логика в отдельных классах, Eloquent-модели только для инфраструктуры.
+**Backend** — тонкие контроллеры (Form Request → Action → Inertia/Resource), бизнес-логика в Action-классах `app/Actions/<Домен>/` с методом `execute()`, DTO — `spatie/laravel-data` в `app/Data`. Eloquent-модели только для работы с БД и на фронтенд не передаются. Внешние сервисы (ИИ, TickTick) — через интерфейсы `app/Contracts` с Fake-реализациями для тестов.
 
 **Frontend** — Feature-Sliced Design (FSD):
 
 ```
 resources/js/
-├── app/           # Инициализация приложения
-├── pages/         # Страницы (Inertia)
-├── widgets/       # Сложные UI-блоки (AppShell, Sidebar, Header, дашборд-виджеты)
-├── features/      # Пользовательские сценарии (auth, job, shopping, settings)
-├── entities/      # Бизнес-сущности (user, job, contact, skill и др.)
-└── shared/        # UI-компоненты, composables, утилиты, типы
+├── app.ts, ssr.ts  # Точки входа Inertia (клиент / SSR)
+├── pages/          # Страницы (Inertia)
+├── widgets/        # Сложные UI-блоки (app-shell, jobs-kanban, дашборд-виджеты)
+├── features/       # Пользовательские сценарии (job, shopping-list, settings, two-factor)
+├── entities/       # Бизнес-сущности (user, job, contact, skill и др.)
+├── shared/         # UI-компоненты shadcn-vue, composables, утилиты, типы
+└── actions/, routes/, wayfinder/  # Генерируются Wayfinder, в git не хранятся
 ```
 
-Импорты строго по иерархии: `pages` → `widgets` → `features` → `entities` → `shared`.
+Импорты строго по иерархии: `pages` → `widgets` → `features` → `entities` → `shared` (проверяет ESLint).
+
+Подробные правила для разработчиков и AI-агентов — `.ai/guidelines/*.md`; Laravel Boost собирает их в `AGENTS.md` и `CLAUDE.md` (`php artisan boost:update`). Сгенерированные файлы вручную не правятся.
 
 ## Требования
 
-- PHP >= 8.4
-- Node.js >= 20
+- PHP >= 8.4 (прод и CI — 8.5)
+- Node.js >= 20 (CI — 22)
 - Composer
-- MySQL / SQLite / PostgreSQL
+- MySQL (прод) / SQLite (локально и в тестах)
+- [Task](https://taskfile.dev) — для команд из `Taskfile.yml`
 
 ## Установка
 
@@ -156,8 +173,8 @@ php artisan key:generate
 # База данных
 php artisan migrate --seed
 
-# Wayfinder (генерация TS-функций для роутов)
-php artisan wayfinder:generate
+# Wayfinder (генерация TS-функций для роутов; при сборке Vite делает это сам)
+php artisan wayfinder:generate --with-form
 
 # Сборка фронтенда
 npm run build
@@ -172,25 +189,35 @@ task install
 ## Разработка
 
 ```bash
-# Запуск dev-сервера (Vite + Laravel)
+# Laravel + очередь + логи (pail) + Vite одной командой
 composer run dev
 
-# Или по отдельности
-php artisan serve
+# Octane (FrankenPHP) на http://127.0.0.1:8000, с авто-перезагрузкой
+task start-dev
 npm run dev
+
+# Docker: FrankenPHP + Nginx + MySQL + Redis (APP_ENV=local, порты 8080/8443) + Vite HMR
+task dev
 ```
+
+Полный список команд — `task --list`.
 
 ## Команды качества
 
 | Команда | Описание |
 |---------|----------|
+| `task all` | Автоисправления + все проверки + тесты (перед коммитом) |
+| `task fix` | Rector, Pint, ESLint, Prettier, composer normalize |
+| `task check` | composer validate/audit, Rector, PHPStan, typecheck/ESLint/Prettier, сборка |
 | `task phpstan` | Статический анализ (уровень max) |
-| `task rector` | Проверка мёртвого кода |
-| `task type-check` | Проверка TypeScript (`vue-tsc --noEmit`) |
-| `task test` | Запуск тестов |
-| `task lint` | ESLint |
+| `task rector` | Проверка Rector (dry-run) |
+| `task type-check` | Проверка TypeScript (`vue-tsc --noEmit`) и ESLint |
+| `task test` | Pint (проверка стиля) + все PHPUnit-тесты |
+| `task lint` | Синтаксическая проверка PHP (phplint) |
 | `task fixcs` | Форматирование PHP (Pint) |
-| `task all` | Все проверки + тесты |
+| `task generate` | Генерация Wayfinder-функций |
+
+Те же проверки выполняет CI (`.github/workflows/ci.yml`) на PHP 8.5 при push и PR в `main`/`develop`.
 
 ## Управление пользователями
 
@@ -221,19 +248,28 @@ php artisan ticktick:sync
 php artisan test --compact
 
 # Конкретный файл
-php artisan test --compact tests/Feature/Auth/LoginTest.php
+php artisan test --compact tests/Feature/Auth/AuthenticationTest.php
 
 # По имени
-php artisan test --compact --filter=testLoginScreenCanBeRendered
+php artisan test --compact --filter=test_login_screen_can_be_rendered
+
+# Реальные e2e-запросы к polza.ai (платно, нужен POLZA_API_KEY в .env)
+task test:e2e
 ```
+
+Тесты работают на SQLite в памяти с синхронной очередью; внешние сервисы (ИИ, TickTick) подменяются Fake-реализациями из `app/Services`. Группа `e2e-polza` в обычном прогоне пропускается.
 
 ## Деплой
 
-```bash
-task deploy
-```
+Прод — `easylist.sergeyem.ru` на сервере vds01 (сайт описан в Ansible-репозитории `web-server`).
 
-Используются systemd-сервисы и Supervisor для очередей.
+- **Автоматически:** push в `main` запускает `.github/workflows/deploy.yml`. Раннер подключается по SSH и на сервере от пользователя `site_easylist` выполняет: `git reset --hard origin/main` → `composer install --no-dev` → `npm ci && npm run build` → `migrate --force` → `optimize:clear` → `systemctl reload octane-easylist`. Секреты: `DEPLOY_SSH_USER`, `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KEY`.
+- **Вручную:** `task deploy` (те же шаги), `task ssh` — shell на сервере в каталоге приложения.
+
+Рантайм на сервере:
+
+- Octane (RoadRunner, порт 8104) — systemd-сервис `octane-easylist.service`. После любого обновления кода нужен `sudo systemctl reload octane-easylist.service`, иначе Octane продолжит отдавать старый код из памяти.
+- Очереди — Supervisor (программа `queue-easylist`), планировщик (`ticktick:sync` ежедневно в 06:00) — cron.
 
 ## Лицензия
 

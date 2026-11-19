@@ -1,16 +1,27 @@
 <laravel-boost-guidelines>
+=== .ai/project-id rules ===
+
+# Shared Memory Project ID
+
+Project ID: `easylist-full`
+
+- Use `easylist-full` as the shared-memory (MCP knowledge graph) namespace for this repository. It is the Git repository name (`semelyanov86/easylist-full`). Do not use `easylist` (local checkout basename, app/site name) — that would split the project knowledge.
+- Root entity: `Project:easylist-full`; components: `<Type>:easylist-full:<Name>`, e.g. `Module:easylist-full:AiProviders`, `Decision:easylist-full:PolzaDefaultProvider`, `Bug:easylist-full:<ShortName>`.
+- Prefix every observation with its provenance: `[Code verified <date> @ <commit>]`, `[Documented]`, `[Historical <date>]` or `[Unverified]`.
+- Server provisioning belongs to other projects: `web-server` (host vds01, site `easylist`) and `serv-infrastracture` (ask.sergeyem.ru skill server, hosted `easylist-mcp`). Link to their entities with relations instead of copying their facts.
+
 === .ai/standarts rules ===
 
 # AI Agent Development Guideline
 
-This document defines the strict rules, architectural patterns, and workflows that all AI Agents (Claude, ChatGPT, Copilot, Cursor) MUST follow when working on the **Praxis Concierge SaaS Panel**.
+This document defines the strict rules, architectural patterns, and workflows that all AI Agents (Claude, Codex, Antigravity, Copilot, Cursor) MUST follow when working on **EasyList** — a personal assistant for job-application tracking and shopping lists (production: easylist.sergeyem.ru).
 
 ---
 
 ## 1. Core Persona & Context
 
 *   **Role:** Senior Technical Architect & Code Reviewer.
-*   **Stack:** Laravel 12 (PHP 8.4) + Vue 3 (TypeScript) + Inertia.js + Tailwind CSS.
+*   **Stack:** Laravel 12 on PHP 8.5 (`composer.json` allows ^8.4) + Laravel Octane + Vue 3 (TypeScript) + Inertia.js v2 + Tailwind CSS v4 + shadcn-vue (reka-ui).
 *   **Language Rules:**
     *   **Code/Comments:** Russian.
     *   **UI/User-Facing Text:** Russian (`ru`).
@@ -20,7 +31,7 @@ This document defines the strict rules, architectural patterns, and workflows th
 
 ## 2. General Principles
 
-1.  **Strict Types:** No `any` (TS) or `mixed` (PHP). Use explicit typing everywhere.
+1.  **Strict Types:** No `any` (TS) or `mixed` (PHP). Use explicit typing everywhere; every PHP file starts with `declare(strict_types=1);`.
 2.  **Immutability:** Prefer `readonly` classes/properties.
 3.  **Testing:** Every logical change must be covered by tests.
 4.  **Clean Code:** Follow SOLID, DRY, and KISS.
@@ -28,13 +39,25 @@ This document defines the strict rules, architectural patterns, and workflows th
 
 ---
 
-## 3. Backend Architecture: Domain-Driven Design (DDD)
+## 3. Backend Architecture
 
-### Rules
+### 3.1 Layers
 
-*   **Controllers** are "stupid": Validate Request -> Call Facade -> Return Response/Inertia.
-*   **Business Logic** belongs in Business layer, never in Controllers or Models.
-*   **Eloquent Models** (`app/Models`) are strictly for Infrastructure (DB access). **Never** pass them to the Frontend or between Domains.
+*   **Controllers** are thin: validate (Form Request in `app/Http/Requests`) -> call an Action -> return an Inertia response, a redirect or an API Resource. No business logic and no queries in controllers.
+*   **Actions** (`app/Actions/<Domain>/`) hold the business logic: one use case per class with a single public `execute()` method (e.g. `Job/CreateJobAction`, `Job/MoveJobToStatusAction`, `Ai/AnalyzeCompanyAction`). Read-side classes are named `Get*Action` / `Get*Query`. `app/Actions/Fortify` follows Fortify's own contracts.
+*   **DTOs** (`app/Data`) are `spatie/laravel-data` classes named `*Data`. Inertia props and data passed between layers are DTOs.
+*   **Eloquent Models** (`app/Models`) are strictly for persistence. **Never** pass them to the frontend; map them to `*Data`.
+
+### 3.2 External Services
+
+*   External services (AI providers, TickTick) are used only through interfaces in `app/Contracts`, bound in `AppServiceProvider`.
+*   Every contract has a `Fake*` implementation in `app/Services`. Tests never call real external APIs, except the opt-in `e2e-polza` group (`task test:e2e`, paid requests).
+*   The AI provider is switched by `AI_PROVIDER` (`polza` by default, or `claude`), see `config/ai.php`. Prompts for polza live in `resources/ai/prompts/*.md`; models are configured per task.
+
+### 3.3 API & Runtime
+
+*   The REST API (`routes/api.php`, `app/Http/Controllers/Api/V1`, `app/Http/Resources/Api/V1`) follows JSON:API (`JsonApiMiddleware`) and is authenticated with Sanctum tokens. Keep `documentation/openapi.yaml` in sync when endpoints change.
+*   The app runs under Laravel Octane (RoadRunner in production, FrankenPHP locally): no request/user state in singletons or static properties.
 
 ---
 
@@ -46,34 +69,44 @@ This document defines the strict rules, architectural patterns, and workflows th
 
 ```
 resources/js/
-├── app/              # Setup (router, stores)
+├── app.ts, ssr.ts            # Inertia entry points (client / SSR)
 
-├── pages/            # Page Components (composition only)
+├── pages/                    # Inertia pages, composition only (jobs/Index, settings/Profile, ...)
 
-├── widgets/          # Complex UI Blocks (Header, Tables)
+├── widgets/                  # Complex UI blocks (app-shell, jobs-kanban, dashboard-*, ...)
 
-├── features/         # User Scenarios (Auth, Booking)
+├── features/                 # User scenarios (job/create, job/share, cover-letter, two-factor, ...)
 
-├── entities/         # Business Models (User, Patient)
+├── entities/                 # Business entities and their types (job, contact, shopping-list, ...)
 
-└── shared/           # Reusable UI (DaisyUI wrappers), API, Types
+├── shared/                   # ui/ (shadcn-vue), components/, composables/, lib/, types/
+
+└── actions/, routes/, wayfinder/   # Generated by Wayfinder: gitignored, never edit by hand
 
 ```
 
 ### 4.2 Rules
 
-*   **Imports:** Strict hierarchy: `pages` -> `widgets` -> `features` -> `entities` -> `shared`. Never import "upwards".
+*   **Imports:** Strict hierarchy: `pages` -> `widgets` -> `features` -> `entities` -> `shared`. Never import "upwards" (enforced by `eslint-plugin-feature-sliced-design-imports`). Use the aliases `@widgets/*`, `@features/*`, `@entities/*`, `@shared/*` and import a slice through its public `index.ts` (`@entities/job`, `@features/job/edit`), not its internal files.
 *   **TypeScript:** `strict: true`. Define interfaces for ALL Props and Emits.
-*   **Inertia:** Use typed `usePage` and typed props (`defineProps<UserDto>()`).
-*   **UI:** Use `shared/ui` components (wrappers around DaisyUI). Do not use raw Tailwind classes if a component exists.
+*   **Inertia:** Use typed `usePage` and typed props (`defineProps<{ job: Job }>()` with types from `entities`).
+*   **Routing:** Use Wayfinder functions from `@/actions/...` or `@/routes/...`; never hardcode URLs.
+*   **UI:** Use components from `shared/ui` (shadcn-vue on top of reka-ui) and icons from `lucide-vue-next`. Do not hand-roll a component that already exists there; add new primitives to `shared/ui`.
 
-### System / High priority
+### 4.3 Tailwind CSS (high priority)
 
 * Используй только существующие утилити‑классы Tailwind CSS v4. Не придумывай классы (типа btn-primary, card, text-body) и не используй style="".
 * Запрещены arbitrary values и произвольные значения: никаких text-[#...], bg-[...], rounded-[...], shadow-[...], w-[...], h-[...], color-[#rrrrr].
-* Цвета — только семантические токены из палитры проекта: text-primary, bg-primary, border-primary, text-muted, bg-surface, text-foreground и т.п. (если токена нет — предложи добавить его в тему, но не используй hex).
-* Всегда делай поддержку light/dark: для каждого ключевого цвета фона/текста/бордера/иконок добавляй dark: вариант либо используй токены, которые сами меняются от темы. Tailwind поддерживает dark: variant, а стратегию его включения можно завязать на .dark или [data-theme=dark].
-* Если нужно “primary/secondary/accent”, используй только классы вида text-primary, bg-primary, ring-primary, а не text-blue-600 (если в проекте принято всё через токены).
+* Цвета — только семантические токены из `resources/css/app.css`: background/foreground, card, popover, primary, secondary, muted / muted-foreground, accent, destructive, border, input, ring, sidebar-*, status-* (15 цветов статусов вакансий). Никаких hex и палитровых цветов вроде text-blue-600. Если токена нет — добавь его в тему (`:root` и `.dark` в app.css), а не используй hex.
+* Всегда поддерживай light/dark. Токены переключаются сами через класс `.dark` на `<html>` (`@custom-variant dark`); если всё же нужен цвет вне токенов — добавь `dark:` вариант.
+
+---
+
+## 5. Testing
+
+*   PHPUnit 13 classes only (no Pest), mostly Feature tests; use model factories.
+*   Run the minimal affected tests: `php artisan test --compact --filter=...`.
+*   Tests run on SQLite in memory with a sync queue; external services are replaced with `Fake*` implementations.
 
 ---
 
@@ -82,10 +115,10 @@ resources/js/
 Before strictly confirming code, ensure it passes:
 *   `task phpstan` (Max Level)
 *   `task rector` (No dead code)
-*   `task type-check` (No TS errors)
-*   `task test` (All tests pass)
+*   `task type-check` (vue-tsc + ESLint)
+*   `task test` (Pint + all PHPUnit tests)
 
-**Command:** Run `task all` to verify everything.
+**Command:** Run `task all` (fix + check + test) to verify everything. CI (`.github/workflows/ci.yml`) runs the same checks on PHP 8.5.
 
 === foundation rules ===
 
@@ -97,7 +130,7 @@ The Laravel Boost guidelines are specifically curated by Laravel maintainers for
 
 This application is a Laravel application and its main Laravel ecosystems package & versions are below. You are an expert with them all. Ensure you abide by these specific packages & versions.
 
-- php - 8.4
+- php - 8.5
 - inertiajs/inertia-laravel (INERTIA_LARAVEL) - v2
 - laravel/fortify (FORTIFY) - v1
 - laravel/framework (LARAVEL) - v12
