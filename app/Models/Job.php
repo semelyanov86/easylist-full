@@ -10,10 +10,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\LogOptions;
-use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Database\Factories\JobFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 
+#[Fillable([
+    'user_id',
+    'uuid',
+    'job_status_id',
+    'job_category_id',
+    'title',
+    'description',
+    'company_name',
+    'location_city',
+    'salary',
+    'job_url',
+    'resume_version_url',
+    'is_favorite',
+])]
+#[Table(name: 'job_listings')]
 class Job extends Model
 {
     /** @use HasFactory<JobFactory> */
@@ -21,23 +38,6 @@ class Job extends Model
 
     use LogsActivity;
     use SoftDeletes;
-
-    protected $table = 'job_listings';
-
-    protected $fillable = [
-        'user_id',
-        'uuid',
-        'job_status_id',
-        'job_category_id',
-        'title',
-        'description',
-        'company_name',
-        'location_city',
-        'salary',
-        'job_url',
-        'resume_version_url',
-        'is_favorite',
-    ];
 
     /**
      * @return BelongsTo<User, $this>
@@ -118,7 +118,7 @@ class Job extends Model
                 'job_category_id',
             ])
             ->logOnlyDirty()
-            ->dontSubmitEmptyLogs()
+            ->dontLogEmptyChanges()
             ->useLogName('job')
             ->setDescriptionForEvent(fn (string $eventName): string => match ($eventName) {
                 'created' => 'Вакансия создана',

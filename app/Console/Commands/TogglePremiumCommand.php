@@ -6,14 +6,14 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 
+#[Description('Переключить premium-статус пользователя')]
+#[Signature('user:toggle-premium
+        {email : Email пользователя}')]
 final class TogglePremiumCommand extends Command
 {
-    protected $signature = 'user:toggle-premium
-        {email : Email пользователя}';
-
-    protected $description = 'Переключить premium-статус пользователя';
-
     public function handle(): int
     {
         $user = User::where('email', $this->argument('email'))->first();

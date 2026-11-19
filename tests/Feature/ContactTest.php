@@ -229,7 +229,7 @@ class ContactTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Добавлен контакт', $activity->description);
-        $this->assertSame('Иван Иванов', $activity->getExtraProperty('contact_name'));
+        $this->assertSame('Иван Иванов', $activity->getProperty('contact_name'));
     }
 
     public function test_activity_log_created_on_contact_removed(): void
@@ -255,7 +255,7 @@ class ContactTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Удалён контакт', $activity->description);
-        $this->assertSame('Мария Петрова', $activity->getExtraProperty('contact_name'));
+        $this->assertSame('Мария Петрова', $activity->getProperty('contact_name'));
     }
 
     public function test_optional_fields_can_be_null(): void

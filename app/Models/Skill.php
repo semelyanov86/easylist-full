@@ -9,16 +9,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Database\Factories\SkillFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'user_id',
+    'title',
+])]
 class Skill extends Model
 {
     /** @use HasFactory<SkillFactory> */
     use HasFactory;
-
-    protected $fillable = [
-        'user_id',
-        'title',
-    ];
 
     /**
      * @return BelongsTo<User, $this>

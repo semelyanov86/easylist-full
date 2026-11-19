@@ -41,10 +41,10 @@ final readonly class GetDashboardActivityAction
                 $subject = $activity->subject;
 
                 /** @var array<string, mixed> $properties */
-                $properties = $activity->properties->toArray(); // @phpstan-ignore method.nonObject
+                $properties = $activity->properties?->toArray() ?? [];
 
                 /** @var array<string, mixed> $changes */
-                $changes = $activity->changes()->toArray();
+                $changes = $activity->attribute_changes?->toArray() ?? [];
 
                 return new DashboardActivityItemData(
                     id: $activity->id,

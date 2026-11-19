@@ -14,7 +14,15 @@ use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Database\Factories\JobCategoryFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'user_id',
+    'title',
+    'description',
+    'currency',
+    'order_column',
+])]
 class JobCategory extends Model implements Sortable
 {
     /** @use HasFactory<JobCategoryFactory> */
@@ -26,14 +34,6 @@ class JobCategory extends Model implements Sortable
     public array $sortable = [
         'order_column_name' => 'order_column',
         'sort_when_creating' => true,
-    ];
-
-    protected $fillable = [
-        'user_id',
-        'title',
-        'description',
-        'currency',
-        'order_column',
     ];
 
     /**

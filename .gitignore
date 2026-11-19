@@ -11,6 +11,7 @@
 /resources/js/routes
 /resources/js/wayfinder
 /vendor
+/vendor-bin/*/vendor
 .DS_Store
 .env
 .env.backup
@@ -29,6 +30,7 @@ yarn-error.log
 /.zed
 /.idea
 /.task
+/.playwright-mcp
 
 **/caddy
 frankenphp

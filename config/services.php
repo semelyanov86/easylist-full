@@ -37,12 +37,6 @@ return [
         ],
     ],
 
-    'ai_formatter' => [
-        'url' => env('AI_FORMATTER_URL', 'https://ask.sergeyem.ru/api/claude/json'),
-        'token' => env('AI_FORMATTER_TOKEN', ''),
-        'timeout' => (int) env('AI_FORMATTER_TIMEOUT', 600),
-    ],
-
     'ticktick' => [
         'base_url' => env('TICKTICK_BASE_URL', 'https://api.ticktick.com/open/v1'),
         'timeout' => (int) env('TICKTICK_TIMEOUT', 30),

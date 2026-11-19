@@ -48,7 +48,7 @@ class AiFormatterServiceTest extends TestCase
         $service = new AiFormatterService(client: $client);
 
         $this->expectException(AiFormatterException::class);
-        $this->expectExceptionMessage('HTTP 500');
+        $this->expectExceptionMessageIsOrContains('HTTP 500');
 
         $service->format('Текст');
     }
@@ -69,7 +69,7 @@ class AiFormatterServiceTest extends TestCase
         $service = new AiFormatterService(client: $client);
 
         $this->expectException(AiFormatterException::class);
-        $this->expectExceptionMessage('Пустой ответ от сервиса');
+        $this->expectExceptionMessageIsOrContains('Пустой ответ от сервиса');
 
         $service->format('Текст');
     }
@@ -90,7 +90,7 @@ class AiFormatterServiceTest extends TestCase
         $service = new AiFormatterService(client: $client);
 
         $this->expectException(AiFormatterException::class);
-        $this->expectExceptionMessage('Пустой ответ от сервиса');
+        $this->expectExceptionMessageIsOrContains('Пустой ответ от сервиса');
 
         $service->format('Текст');
     }

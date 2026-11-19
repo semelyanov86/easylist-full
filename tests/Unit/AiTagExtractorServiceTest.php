@@ -65,7 +65,7 @@ class AiTagExtractorServiceTest extends TestCase
         $service = new AiTagExtractorService(client: $client);
 
         $this->expectException(AiFormatterException::class);
-        $this->expectExceptionMessage('HTTP 500');
+        $this->expectExceptionMessageIsOrContains('HTTP 500');
 
         $service->extract($this->context);
     }

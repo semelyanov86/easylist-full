@@ -54,7 +54,7 @@ class TickTickClientServiceTest extends TestCase
         ]);
 
         $this->expectException(TickTickException::class);
-        $this->expectExceptionMessage('HTTP 500');
+        $this->expectExceptionMessageIsOrContains('HTTP 500');
 
         $this->service->createTask('test-token', ['title' => 'Задача']);
     }
@@ -84,7 +84,7 @@ class TickTickClientServiceTest extends TestCase
         ]);
 
         $this->expectException(TickTickException::class);
-        $this->expectExceptionMessage('HTTP 422');
+        $this->expectExceptionMessageIsOrContains('HTTP 422');
 
         $this->service->updateTask('test-token', 'tt-123', ['title' => 'Задача']);
     }
@@ -163,7 +163,7 @@ class TickTickClientServiceTest extends TestCase
         ]);
 
         $this->expectException(TickTickException::class);
-        $this->expectExceptionMessage('Задача TickTick не найдена: tt-123');
+        $this->expectExceptionMessageIsOrContains('Задача TickTick не найдена: tt-123');
 
         $this->service->getTask('test-token', 'list-1', 'tt-123');
     }
@@ -175,7 +175,7 @@ class TickTickClientServiceTest extends TestCase
         ]);
 
         $this->expectException(TickTickException::class);
-        $this->expectExceptionMessage('HTTP 500');
+        $this->expectExceptionMessageIsOrContains('HTTP 500');
 
         $this->service->getTask('test-token', 'list-1', 'tt-123');
     }

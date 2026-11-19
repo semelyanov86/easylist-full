@@ -213,7 +213,7 @@ class JobTaskTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Добавлена задача', $activity->description);
-        $this->assertSame('Подготовить резюме', $activity->getExtraProperty('task_title'));
+        $this->assertSame('Подготовить резюме', $activity->getProperty('task_title'));
     }
 
     public function test_activity_log_created_on_task_removed(): void
@@ -238,7 +238,7 @@ class JobTaskTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Удалена задача', $activity->description);
-        $this->assertSame('Удаляемая задача', $activity->getExtraProperty('task_title'));
+        $this->assertSame('Удаляемая задача', $activity->getProperty('task_title'));
     }
 
     public function test_optional_fields_can_be_null(): void

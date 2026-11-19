@@ -11,7 +11,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Database\Factories\ShoppingItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'user_id',
+    'shopping_list_id',
+    'name',
+    'description',
+    'quantity',
+    'quantity_type',
+    'price',
+    'is_starred',
+    'is_done',
+    'file',
+    'order_column',
+])]
 class ShoppingItem extends Model implements Sortable
 {
     /** @use HasFactory<ShoppingItemFactory> */
@@ -23,21 +37,6 @@ class ShoppingItem extends Model implements Sortable
     public array $sortable = [
         'order_column_name' => 'order_column',
         'sort_when_creating' => true,
-    ];
-
-    /** @var list<string> */
-    protected $fillable = [
-        'user_id',
-        'shopping_list_id',
-        'name',
-        'description',
-        'quantity',
-        'quantity_type',
-        'price',
-        'is_starred',
-        'is_done',
-        'file',
-        'order_column',
     ];
 
     /**

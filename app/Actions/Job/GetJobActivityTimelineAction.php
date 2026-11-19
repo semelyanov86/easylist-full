@@ -30,10 +30,10 @@ final readonly class GetJobActivityTimelineAction
                 $causerName = $causer instanceof User ? $causer->name : '';
 
                 /** @var array<string, mixed> $properties */
-                $properties = $activity->properties->toArray(); // @phpstan-ignore method.nonObject
+                $properties = $activity->properties?->toArray() ?? [];
 
                 /** @var array<string, mixed> $changes */
-                $changes = $activity->changes()->toArray();
+                $changes = $activity->attribute_changes?->toArray() ?? [];
 
                 return new ActivityTimelineItemData(
                     id: $activity->id,

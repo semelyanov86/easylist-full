@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Database\Factories\JobTaskFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 /**
  * @property int $id
@@ -21,22 +22,18 @@ use Database\Factories\JobTaskFactory;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
+#[Fillable([
+    'job_id',
+    'user_id',
+    'title',
+    'external_id',
+    'deadline',
+    'completed_at',
+])]
 class JobTask extends Model
 {
     /** @use HasFactory<JobTaskFactory> */
     use HasFactory;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'job_id',
-        'user_id',
-        'title',
-        'external_id',
-        'deadline',
-        'completed_at',
-    ];
 
     /**
      * @return BelongsTo<Job, $this>

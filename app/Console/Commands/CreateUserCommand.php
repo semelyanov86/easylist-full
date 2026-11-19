@@ -8,16 +8,16 @@ use App\Actions\Fortify\CreateNewUser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 
-final class CreateUserCommand extends Command
-{
-    protected $signature = 'user:create
+#[Description('Создать нового пользователя')]
+#[Signature('user:create
         {name : Имя пользователя}
         {email : Email пользователя}
-        {--premium : Создать пользователя с premium-статусом}';
-
-    protected $description = 'Создать нового пользователя';
-
+        {--premium : Создать пользователя с premium-статусом}')]
+final class CreateUserCommand extends Command
+{
     public function handle(CreateNewUser $action): int
     {
         $password = Str::password(16);

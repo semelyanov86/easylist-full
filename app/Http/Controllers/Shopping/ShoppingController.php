@@ -53,7 +53,7 @@ final class ShoppingController extends Controller
             $listModel = ShoppingList::query()
                 ->where('id', $selectedListId)
                 ->where('user_id', $user->id)
-                ->with(['items' => fn ($q) => $q->orderBy('order_column')]) // @phpstan-ignore method.nonObject
+                ->with(['items' => fn ($q) => $q->orderBy('order_column')])
                 ->first();
 
             if ($listModel !== null) {

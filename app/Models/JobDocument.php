@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Database\Factories\JobDocumentFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 /**
  * @property DocumentCategory $category
@@ -21,26 +22,22 @@ use Database\Factories\JobDocumentFactory;
  * @property int|null $file_size
  * @property string|null $external_url
  */
+#[Fillable([
+    'job_id',
+    'user_id',
+    'title',
+    'description',
+    'category',
+    'file_path',
+    'original_filename',
+    'mime_type',
+    'file_size',
+    'external_url',
+])]
 class JobDocument extends Model
 {
     /** @use HasFactory<JobDocumentFactory> */
     use HasFactory;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'job_id',
-        'user_id',
-        'title',
-        'description',
-        'category',
-        'file_path',
-        'original_filename',
-        'mime_type',
-        'file_size',
-        'external_url',
-    ];
 
     /**
      * @return BelongsTo<Job, $this>

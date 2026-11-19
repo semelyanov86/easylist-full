@@ -12,7 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
 use Database\Factories\FolderFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'user_id',
+    'name',
+    'icon',
+    'order_column',
+])]
 class Folder extends Model implements Sortable
 {
     /** @use HasFactory<FolderFactory> */
@@ -24,14 +31,6 @@ class Folder extends Model implements Sortable
     public array $sortable = [
         'order_column_name' => 'order_column',
         'sort_when_creating' => true,
-    ];
-
-    /** @var list<string> */
-    protected $fillable = [
-        'user_id',
-        'name',
-        'icon',
-        'order_column',
     ];
 
     /**

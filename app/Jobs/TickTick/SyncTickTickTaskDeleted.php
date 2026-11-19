@@ -8,14 +8,14 @@ use App\Contracts\TickTickClientContract;
 use App\Exceptions\TickTickException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\Tries;
 
+#[Backoff(60)]
+#[Tries(3)]
 final class SyncTickTickTaskDeleted implements ShouldQueue
 {
     use Queueable;
-
-    public int $tries = 3;
-
-    public int $backoff = 60;
 
     public function __construct(
         private readonly string $externalId,

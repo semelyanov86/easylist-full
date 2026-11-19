@@ -131,7 +131,7 @@ class JobListingLegacySeeder extends Seeder
             'event' => 'created',
             'causer_type' => User::class,
             'causer_id' => $user->id,
-            'properties' => [
+            'attribute_changes' => [
                 'attributes' => [
                     'title' => $job->title,
                     'company_name' => $job->company_name,

@@ -10,15 +10,15 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 
+#[Description('Удалить пользователя вместе с его вакансиями и документами')]
+#[Signature('user:delete
+        {email : Email пользователя}
+        {--force : Удалить без подтверждения}')]
 final class DeleteUserCommand extends Command
 {
-    protected $signature = 'user:delete
-        {email : Email пользователя}
-        {--force : Удалить без подтверждения}';
-
-    protected $description = 'Удалить пользователя вместе с его вакансиями и документами';
-
     public function handle(): int
     {
         $user = User::where('email', $this->argument('email'))->first();

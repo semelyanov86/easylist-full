@@ -8,20 +8,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Database\Factories\JobCommentFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'job_id',
+    'user_id',
+    'body',
+])]
 class JobComment extends Model
 {
     /** @use HasFactory<JobCommentFactory> */
     use HasFactory;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'job_id',
-        'user_id',
-        'body',
-    ];
 
     /**
      * @return BelongsTo<Job, $this>

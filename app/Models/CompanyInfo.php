@@ -8,18 +8,17 @@ use App\Data\CompanyInfoDetailsData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Database\Factories\CompanyInfoFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'name',
+    'city',
+    'info',
+])]
 class CompanyInfo extends Model
 {
     /** @use HasFactory<CompanyInfoFactory> */
     use HasFactory;
-
-    /** @var list<string> */
-    protected $fillable = [
-        'name',
-        'city',
-        'info',
-    ];
 
     /** @return array<string, string> */
     #[\Override]

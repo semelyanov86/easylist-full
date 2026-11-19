@@ -10,13 +10,13 @@ use App\Models\JobTask;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 
+#[Description('Синхронизировать статусы задач из TickTick')]
+#[Signature('ticktick:sync')]
 final class SyncTickTickTasksCommand extends Command
 {
-    protected $signature = 'ticktick:sync';
-
-    protected $description = 'Синхронизировать статусы задач из TickTick';
-
     public function handle(TickTickClientContract $client): int
     {
         $users = User::query()

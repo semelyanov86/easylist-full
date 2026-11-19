@@ -147,8 +147,8 @@ class JobActivityLogTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Статус изменён', $activity->description);
-        $this->assertSame('Новая', $activity->getExtraProperty('old_status'));
-        $this->assertSame('На рассмотрении', $activity->getExtraProperty('new_status'));
+        $this->assertSame('Новая', $activity->getProperty('old_status'));
+        $this->assertSame('На рассмотрении', $activity->getProperty('new_status'));
     }
 
     public function test_activity_logged_when_comment_added(): void
@@ -174,6 +174,6 @@ class JobActivityLogTest extends TestCase
         $this->assertNotNull($activity);
         $this->assertInstanceOf(Activity::class, $activity);
         $this->assertSame('Добавлен комментарий', $activity->description);
-        $this->assertSame('Тестовый комментарий', $activity->getExtraProperty('comment_body'));
+        $this->assertSame('Тестовый комментарий', $activity->getProperty('comment_body'));
     }
 }
