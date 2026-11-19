@@ -212,7 +212,8 @@ tasks:
       run sh -c "cd $APP && npm ci && npm run build";
       run php "$APP/artisan" migrate --force;
       run php "$APP/artisan" optimize:clear;
-      sudo systemctl reload octane-easylist.service'
+      sudo systemctl reload octane-easylist.service;
+      run php "$APP/artisan" queue:restart'
 
   ssh:
     desc: "Подключиться к прод-серверу в каталог приложения"

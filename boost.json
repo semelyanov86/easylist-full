@@ -13,8 +13,11 @@
     ],
     "sail": false,
     "skills": [
+        "infer-conventions",
         "fortify-development",
         "laravel-best-practices",
+        "testing-best-practices",
+        "octane-development",
         "pulse-development",
         "wayfinder-development",
         "inertia-vue-development",

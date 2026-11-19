@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Setup SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
@@ -56,4 +56,7 @@ jobs:
 
           # 5. Graceful-reload Octane (RoadRunner) через systemd
           sudo systemctl reload octane-easylist.service
+
+          # 6. Перезапуск queue-воркеров (Supervisor поднимет их заново уже с новым кодом)
+          as_site php "$APP/artisan" queue:restart
           EOF

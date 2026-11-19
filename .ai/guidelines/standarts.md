@@ -7,7 +7,7 @@ This document defines the strict rules, architectural patterns, and workflows th
 ## 1. Core Persona & Context
 
 *   **Role:** Senior Technical Architect & Code Reviewer.
-*   **Stack:** Laravel 12 on PHP 8.5 (`composer.json` allows ^8.4) + Laravel Octane + Vue 3 (TypeScript) + Inertia.js v2 + Tailwind CSS v4 + shadcn-vue (reka-ui).
+*   **Stack:** Laravel 13 on PHP 8.5 (`composer.json` allows ^8.4) + Laravel Octane + Vue 3 (TypeScript 6) + Inertia.js v3 + Vite 8 + Tailwind CSS v4 + shadcn-vue (reka-ui).
 *   **Language Rules:**
     *   **Code/Comments:** Russian.
     *   **UI/User-Facing Text:** Russian (`ru`).
@@ -40,7 +40,13 @@ This document defines the strict rules, architectural patterns, and workflows th
 *   Every contract has a `Fake*` implementation in `app/Services`. Tests never call real external APIs, except the opt-in `e2e-polza` group (`task test:e2e`, paid requests).
 *   The AI provider is switched by `AI_PROVIDER` (`polza` by default, or `claude`), see `config/ai.php`. Prompts for polza live in `resources/ai/prompts/*.md`; models are configured per task.
 
-### 3.3 API & Runtime
+### 3.3 Authentication & Security Keys
+
+*   Login is Fortify (password) + optional second factor: TOTP and/or hardware security keys (YubiKey, FIDO2). `App\Actions\Fortify\CustomRedirectIfTwoFactor` decides which methods the 2FA challenge offers.
+*   Security keys are WebAuthn credentials stored by `laravel/passkeys` (table `passkeys`), wrapped by `app/Actions/SecurityKey/*` with second-factor settings (no resident key, no user verification). They are a **second factor only**: never enable Fortify `Features::passkeys()` (passwordless login) unless the owner asks for it.
+*   Tests use `Tests\Support\FakeSecurityKey`, a software authenticator that produces real attestation/assertion responses.
+
+### 3.4 API & Runtime
 
 *   The REST API (`routes/api.php`, `app/Http/Controllers/Api/V1`, `app/Http/Resources/Api/V1`) follows JSON:API (`JsonApiMiddleware`) and is authenticated with Sanctum tokens. Keep `documentation/openapi.yaml` in sync when endpoints change.
 *   The app runs under Laravel Octane (RoadRunner in production, FrankenPHP locally): no request/user state in singletons or static properties.
@@ -70,7 +76,7 @@ resources/js/
 *   **TypeScript:** `strict: true`. Define interfaces for ALL Props and Emits.
 *   **Inertia:** Use typed `usePage` and typed props (`defineProps<{ job: Job }>()` with types from `entities`).
 *   **Routing:** Use Wayfinder functions from `@/actions/...` or `@/routes/...`; never hardcode URLs.
-*   **UI:** Use components from `shared/ui` (shadcn-vue on top of reka-ui) and icons from `lucide-vue-next`. Do not hand-roll a component that already exists there; add new primitives to `shared/ui`.
+*   **UI:** Use components from `shared/ui` (shadcn-vue on top of reka-ui) and icons from `@lucide/vue` (brand icons were removed from Lucide v1; use `@shared/ui/brand-icon`). Do not hand-roll a component that already exists there; add new primitives to `shared/ui`.
 
 ### 4.3 Tailwind CSS (high priority)
 

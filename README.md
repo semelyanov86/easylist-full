@@ -6,9 +6,9 @@
 
 | Слой          | Технологии                                                 |
 |---------------|------------------------------------------------------------|
-| Backend       | PHP 8.5 (поддерживается ^8.4), Laravel 12, Fortify, Sanctum, WebAuthn, Pulse |
-| Frontend      | Vue 3, TypeScript, Inertia.js v2, Tailwind CSS v4, shadcn-vue (reka-ui)   |
-| Сборка        | Vite 7, SSR                                                               |
+| Backend       | PHP 8.5 (поддерживается ^8.4), Laravel 13, Fortify, Sanctum, laravel/passkeys (WebAuthn), Pulse |
+| Frontend      | Vue 3, TypeScript 6, Inertia.js v3, Tailwind CSS v4, shadcn-vue (reka-ui), Lucide (`@lucide/vue`) |
+| Сборка        | Vite 8 (Rolldown), SSR опционально (`INERTIA_SSR_ENABLED`)                |
 | Маршрутизация | Laravel Wayfinder (type-safe TS-функции для роутов)                       |
 | ИИ            | polza.ai (по умолчанию) или Claude skill-сервер `ask.sergeyem.ru`          |
 | Качество кода | PHPStan (max), ESLint + FSD-плагин, Prettier, Pint, Rector                |
@@ -90,7 +90,7 @@
 - Сброс и смена пароля
 - Подтверждение email
 - **Двухфакторная аутентификация (2FA)**: TOTP (Google Authenticator, Authy и др.)
-- **WebAuthn / Passkeys**: вход по биометрии или аппаратному ключу (FIDO2)
+- **Аппаратные ключи безопасности (YubiKey, FIDO2)** как второй фактор: после пароля вход подтверждается касанием ключа (WebAuthn на базе `laravel/passkeys`)
 - Коды восстановления
 - **API-токены** (Laravel Sanctum) для внешних интеграций
 
@@ -99,7 +99,7 @@
 - Профиль: имя, email, раздел «О себе»
 - Смена пароля
 - Внешний вид: светлая / тёмная тема / системная
-- Управление 2FA и WebAuthn-ключами
+- Управление 2FA и аппаратными ключами безопасности
 - API-токены: создание и отзыв
 - Пользовательские статусы вакансий
 - Интеграция с TickTick (токен и ID списка)
@@ -263,13 +263,13 @@ task test:e2e
 
 Прод — `easylist.sergeyem.ru` на сервере vds01 (сайт описан в Ansible-репозитории `web-server`).
 
-- **Автоматически:** push в `main` запускает `.github/workflows/deploy.yml`. Раннер подключается по SSH и на сервере от пользователя `site_easylist` выполняет: `git reset --hard origin/main` → `composer install --no-dev` → `npm ci && npm run build` → `migrate --force` → `optimize:clear` → `systemctl reload octane-easylist`. Секреты: `DEPLOY_SSH_USER`, `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KEY`.
+- **Автоматически:** push в `main` запускает `.github/workflows/deploy.yml`. Раннер подключается по SSH и на сервере от пользователя `site_easylist` выполняет: `git reset --hard origin/main` → `composer install --no-dev` → `npm ci && npm run build` → `migrate --force` → `optimize:clear` → `systemctl reload octane-easylist` → `queue:restart`. Секреты: `DEPLOY_SSH_USER`, `DEPLOY_SSH_HOST`, `DEPLOY_SSH_PORT`, `DEPLOY_SSH_KEY`.
 - **Вручную:** `task deploy` (те же шаги), `task ssh` — shell на сервере в каталоге приложения.
 
 Рантайм на сервере:
 
 - Octane (RoadRunner, порт 8104) — systemd-сервис `octane-easylist.service`. После любого обновления кода нужен `sudo systemctl reload octane-easylist.service`, иначе Octane продолжит отдавать старый код из памяти.
-- Очереди — Supervisor (программа `queue-easylist`), планировщик (`ticktick:sync` ежедневно в 06:00) — cron.
+- Очереди — Supervisor (программа `queue-easylist`); деплой делает `queue:restart`, и Supervisor поднимает воркеры уже с новым кодом. Планировщик (`ticktick:sync` ежедневно в 06:00) — cron.
 
 ## Лицензия
 
