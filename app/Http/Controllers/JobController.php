@@ -61,7 +61,7 @@ final class JobController extends Controller
         return Inertia::render('jobs/Index', [
             'jobs' => $getJobs->execute($user, $filters),
             'filters' => $filters,
-            'statusTabs' => $getStatusTabs->execute($user),
+            'statusTabs' => $getStatusTabs->execute($user, $filters),
             'categories' => $getCategories->execute($user),
             'skills' => SkillData::collect($user->skills()->orderBy('title')->get()),
             'viewMode' => $viewMode->value,

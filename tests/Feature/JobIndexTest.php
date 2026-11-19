@@ -11,6 +11,7 @@ use App\Models\JobStatus;
 use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -401,6 +402,68 @@ class JobIndexTest extends TestCase
                 ->has('kanbanColumns', 1)
                 ->has('kanbanColumns.0.jobs', 1)
                 ->where('kanbanColumns.0.jobs.0.title', 'PHP Developer')
+        );
+    }
+
+    public function test_status_tab_counts_respect_category_filter(): void
+    {
+        $user = User::factory()->create();
+        $applied = JobStatus::factory()->for($user)->create();
+        $rejected = JobStatus::factory()->for($user)->create();
+        $category = JobCategory::factory()->for($user)->create();
+        $otherCategory = JobCategory::factory()->for($user)->create();
+
+        Job::factory()->for($user)->count(2)->create([
+            'job_status_id' => $applied->id,
+            'job_category_id' => $category->id,
+        ]);
+        Job::factory()->for($user)->create([
+            'job_status_id' => $rejected->id,
+            'job_category_id' => $category->id,
+        ]);
+        Job::factory()->for($user)->count(5)->create([
+            'job_status_id' => $rejected->id,
+            'job_category_id' => $otherCategory->id,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('jobs.index', ['job_category_id' => $category->id]));
+
+        $response->assertOk();
+        $response->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('statusTabs', fn (Collection $tabs): bool => $tabs->pluck('count', 'id')->all() === [
+                    $applied->id => 2,
+                    $rejected->id => 1,
+                ])
+        );
+    }
+
+    public function test_status_tab_counts_ignore_selected_status(): void
+    {
+        $user = User::factory()->create();
+        $applied = JobStatus::factory()->for($user)->create();
+        $rejected = JobStatus::factory()->for($user)->create();
+        $category = JobCategory::factory()->for($user)->create();
+
+        Job::factory()->for($user)->count(2)->create([
+            'job_status_id' => $applied->id,
+            'job_category_id' => $category->id,
+        ]);
+        Job::factory()->for($user)->count(3)->create([
+            'job_status_id' => $rejected->id,
+            'job_category_id' => $category->id,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('jobs.index', ['status_id' => $applied->id]));
+
+        $response->assertOk();
+        $response->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->has('jobs.data', 2)
+                ->where('statusTabs', fn (Collection $tabs): bool => $tabs->pluck('count', 'id')->all() === [
+                    $applied->id => 2,
+                    $rejected->id => 3,
+                ])
         );
     }
 }
