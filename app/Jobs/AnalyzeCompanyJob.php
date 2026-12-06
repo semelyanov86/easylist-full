@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Actions\Ai\AnalyzeCompanyAction;
 use App\Models\Job;
+use App\Concerns\Jobs\ConfiguresResearchQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -14,11 +15,14 @@ use Illuminate\Foundation\Queue\Queueable;
  */
 final class AnalyzeCompanyJob implements ShouldQueue
 {
+    use ConfiguresResearchQueue;
     use Queueable;
 
     public function __construct(
         private readonly int $jobId,
-    ) {}
+    ) {
+        $this->configureResearchQueue();
+    }
 
     public function handle(AnalyzeCompanyAction $action): void
     {

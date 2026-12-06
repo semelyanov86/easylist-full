@@ -166,17 +166,39 @@ const deleteContact = (contact: Contact): void => {
                     <Button
                         v-if="isPremium"
                         size="sm"
-                        :disabled="findLoading"
+                        :disabled="
+                            findLoading ||
+                            job.contact_research_status === 'pending'
+                        "
                         @click="find(job.id)"
                     >
                         <Loader2
-                            v-if="findLoading"
+                            v-if="
+                                findLoading ||
+                                job.contact_research_status === 'pending'
+                            "
                             class="size-3.5 animate-spin"
                         />
                         <Sparkles v-else class="size-3.5" />
-                        <span>Найти через ИИ</span>
+                        <span>{{
+                            job.contact_research_status === 'pending'
+                                ? 'Идёт поиск…'
+                                : 'Найти через ИИ'
+                        }}</span>
                     </Button>
                 </div>
+                <p
+                    v-if="job.contact_research_status === 'completed'"
+                    class="text-xs text-muted-foreground"
+                >
+                    Поиск завершён. Контакты не найдены.
+                </p>
+                <p
+                    v-if="job.contact_research_status === 'failed'"
+                    class="text-xs text-destructive"
+                >
+                    Не удалось завершить поиск. Попробуйте ещё раз.
+                </p>
                 <p v-if="findError" class="text-xs text-destructive">
                     {{ findError }}
                 </p>

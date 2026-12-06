@@ -15,6 +15,8 @@ use App\Data\JobStatusData;
 use App\Data\SkillData;
 use App\Models\CompanyInfo;
 use App\Models\Job;
+use App\Enums\AiTask;
+use App\Services\Ai\ResearchBatches;
 
 final readonly class GetJobShowDataAction
 {
@@ -24,6 +26,7 @@ final readonly class GetJobShowDataAction
         private GetJobActivityTimelineAction $getActivityTimeline,
         private GetContactsAction $getContacts,
         private GetJobTasksAction $getTasks,
+        private ResearchBatches $research,
     ) {}
 
     /**
@@ -31,6 +34,8 @@ final readonly class GetJobShowDataAction
      */
     public function execute(Job $job): JobShowData
     {
+        $companyResearch = $this->research->status($job->id, AiTask::Company);
+        $contactResearch = $this->research->status($job->id, AiTask::Contacts);
         $job->load(['status', 'category', 'skills']);
 
         $companyInfo = CompanyInfo::query()
@@ -60,6 +65,8 @@ final readonly class GetJobShowDataAction
             activities: $this->getActivityTimeline->execute($job),
             contacts: $this->getContacts->execute($job),
             tasks: $this->getTasks->execute($job),
+            company_research_status: $companyResearch,
+            contact_research_status: $contactResearch,
             company_info: $companyInfo ? CompanyInfoData::from($companyInfo) : null,
         );
     }

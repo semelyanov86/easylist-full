@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Ai\FindContactsAction;
 use App\Models\Job;
 use App\Models\User;
+use App\Concerns\Jobs\ConfiguresResearchQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -15,12 +16,15 @@ use Illuminate\Foundation\Queue\Queueable;
  */
 final class FindContactsJob implements ShouldQueue
 {
+    use ConfiguresResearchQueue;
     use Queueable;
 
     public function __construct(
         private readonly int $userId,
         private readonly int $jobId,
-    ) {}
+    ) {
+        $this->configureResearchQueue();
+    }
 
     public function handle(FindContactsAction $action): void
     {

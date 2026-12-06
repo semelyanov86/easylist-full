@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Ai\AnalyzeCompanyAction;
 use App\Exceptions\AiFormatterException;
+use App\Enums\AiTask;
+use App\Services\Ai\ResearchBatches;
 use App\Models\Job;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ final class AiCompanyAnalyzerController extends Controller
     /**
      * Запустить ИИ-анализ компании для вакансии.
      */
-    public function __invoke(Request $request, Job $job, AnalyzeCompanyAction $action): RedirectResponse
+    public function __invoke(Request $request, Job $job, AnalyzeCompanyAction $action, ResearchBatches $research): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -27,6 +29,12 @@ final class AiCompanyAnalyzerController extends Controller
 
         if (! $user->is_premium) {
             abort(403, 'Данная функция доступна только для Premium аккаунтов');
+        }
+
+        if (config('ai.provider') === 'openai') {
+            $research->start($job, AiTask::Company);
+
+            return back();
         }
 
         try {

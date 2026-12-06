@@ -96,8 +96,13 @@ const linkItems = computed((): LinkItem[] => {
         <CompanyEmptyState
             v-else
             :is-premium="isPremium"
-            :loading="loading"
-            :error="error"
+            :loading="loading || job.company_research_status === 'pending'"
+            :error="
+                error ??
+                (job.company_research_status === 'failed'
+                    ? 'Не удалось завершить исследование. Попробуйте ещё раз.'
+                    : null)
+            "
             @analyze="handleAnalyze"
         />
     </div>

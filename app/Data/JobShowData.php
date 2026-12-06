@@ -39,5 +39,7 @@ final class JobShowData extends Data
         public readonly array $contacts = [],
         public readonly array $tasks = [],
         public readonly ?CompanyInfoData $company_info = null,
+        public readonly ?string $company_research_status = null,
+        public readonly ?string $contact_research_status = null,
     ) {}
 }

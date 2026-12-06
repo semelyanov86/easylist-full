@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Polza;
 
+use App\Contracts\AiPromptClientContract;
+use App\Enums\AiTask;
 use App\Exceptions\AiFormatterException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -15,13 +17,21 @@ use Illuminate\Support\Facades\Log;
  * Поддерживает веб-поиск (plugins:[{id:"web"}]) и строгий структурированный
  * вывод (response_format: json_schema). Возвращает текст ответа модели.
  */
-final readonly class PolzaChatClient
+final readonly class PolzaChatClient implements AiPromptClientContract
 {
     public function __construct(
         private string $apiKey,
         private string $baseUrl,
         private int $timeout,
     ) {}
+
+    public function complete(AiTask $task, string $system, string $user): string
+    {
+        /** @var array{model: string, web: bool, temperature: float} $options */
+        $options = config('ai.polza.tasks.' . $task->value);
+
+        return $this->chat($options['model'], $system, $user, $options['web'], $options['temperature']);
+    }
 
     /**
      * Отправить запрос в чат-модель и вернуть содержимое ответа.

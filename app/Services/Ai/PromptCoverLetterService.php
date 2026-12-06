@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Polza;
+namespace App\Services\Ai;
 
 use App\Contracts\AiCoverLetterContract;
+use App\Contracts\AiPromptClientContract;
+use App\Enums\AiTask;
 use App\Exceptions\AiFormatterException;
 use App\Support\JsonExtractor;
 
 /**
- * Генерация cover letter через polza.ai.
+ * Генерация сопроводительного письма по локальному шаблону.
  *
  * В отличие от skill-сервера, модель возвращает содержимое .tex напрямую,
  * без промежуточного файла.
  */
-final readonly class PolzaCoverLetterService implements AiCoverLetterContract
+final readonly class PromptCoverLetterService implements AiCoverLetterContract
 {
     public function __construct(
-        private PolzaChatClient $client,
+        private AiPromptClientContract $client,
         private PromptRepository $prompts,
     ) {}
 
@@ -26,15 +28,10 @@ final readonly class PolzaCoverLetterService implements AiCoverLetterContract
      */
     public function generate(string $prompt): string
     {
-        /** @var array{model: string, web: bool, temperature: float} $task */
-        $task = config('ai.polza.tasks.cover_letter');
-
-        $tex = JsonExtractor::stripFences($this->client->chat(
-            model: $task['model'],
+        $tex = JsonExtractor::stripFences($this->client->complete(
+            task: AiTask::CoverLetter,
             system: $this->prompts->coverLetterPrompt(),
             user: $this->stripCommand($prompt),
-            webSearch: $task['web'],
-            temperature: $task['temperature'],
         ));
 
         if (! str_contains($tex, '\documentclass')) {

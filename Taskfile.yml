@@ -194,7 +194,11 @@ tasks:
 
   test:e2e:
     desc: "Реальные e2e-тесты polza.ai (платные запросы, нужен POLZA_API_KEY в .env)"
-    cmd: "POLZA_E2E_LIVE=1 php artisan test --group=e2e-polza"
+    cmd: "AI_PROVIDER=polza POLZA_E2E_LIVE=1 php artisan test --group=e2e-polza"
+
+  test:e2e:openai:
+    desc: "Проверить форматирование, теги и исследование компании через OpenAI (платные запросы)"
+    cmd: "AI_PROVIDER=openai OPENAI_E2E_LIVE=1 php artisan test --group=e2e-openai"
 
   # ----------------------------------------------------------------------------
   # Production (vds01, Octane RoadRunner под systemd)

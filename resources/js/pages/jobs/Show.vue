@@ -9,7 +9,7 @@ import type { JobCategory } from '@entities/job-category';
 import type { Skill } from '@entities/skill';
 import { EditJobDialog } from '@features/job/edit';
 import { StatusPipeline } from '@features/job-status-pipeline';
-import { Head } from '@inertiajs/vue3';
+import { Head, usePoll } from '@inertiajs/vue3';
 import type { BreadcrumbItem } from '@shared/types';
 import { AppLayout } from '@widgets/app-shell';
 import {
@@ -22,7 +22,7 @@ import {
     JobShowTabs,
     JobTasksContent,
 } from '@widgets/job-show';
-import { ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 
 import { index as jobsIndex } from '@/routes/jobs';
 
@@ -34,6 +34,18 @@ type Props = {
 };
 
 const props = defineProps<Props>();
+
+const researchPending = computed(
+    () =>
+        props.job.company_research_status === 'pending' ||
+        props.job.contact_research_status === 'pending',
+);
+const { start, stop } = usePoll(5000, { only: ['job'] }, { autoStart: false });
+onMounted(() => {
+    watch(researchPending, (pending) => (pending ? start() : stop()), {
+        immediate: true,
+    });
+});
 
 const showEditDialog = ref(false);
 const activeTab = ref<JobShowTabId>('overview');

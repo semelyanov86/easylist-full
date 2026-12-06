@@ -68,7 +68,11 @@ export type JobShowTab = {
     enabled: boolean;
 };
 
+type ResearchStatus = 'pending' | 'failed' | 'completed' | null;
+
 export type JobDetail = Job & {
+    company_research_status: ResearchStatus;
+    contact_research_status: ResearchStatus;
     comments: JobComment[];
     documents: JobDocument[];
     activities: ActivityTimelineItem[];

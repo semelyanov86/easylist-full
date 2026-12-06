@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Polza;
+namespace App\Services\Ai;
 
 use App\Contracts\AiFormatterContract;
+use App\Contracts\AiPromptClientContract;
+use App\Enums\AiTask;
 use App\Exceptions\AiFormatterException;
 
-final readonly class PolzaFormatterService implements AiFormatterContract
+final readonly class PromptFormatterService implements AiFormatterContract
 {
     public function __construct(
-        private PolzaChatClient $client,
+        private AiPromptClientContract $client,
         private PromptRepository $prompts,
     ) {}
 
@@ -19,15 +21,10 @@ final readonly class PolzaFormatterService implements AiFormatterContract
      */
     public function format(string $text): string
     {
-        /** @var array{model: string, web: bool, temperature: float} $task */
-        $task = config('ai.polza.tasks.format');
-
-        $formatted = trim($this->client->chat(
-            model: $task['model'],
+        $formatted = trim($this->client->complete(
+            task: AiTask::Format,
             system: $this->prompts->prompt('format'),
             user: $text,
-            webSearch: $task['web'],
-            temperature: $task['temperature'],
         ));
 
         if ($formatted === '') {

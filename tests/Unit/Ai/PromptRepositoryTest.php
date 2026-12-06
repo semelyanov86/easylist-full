@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\Unit\Polza;
+namespace Tests\Unit\Ai;
 
 use App\Exceptions\AiFormatterException;
-use App\Services\Polza\PromptRepository;
+use App\Services\Ai\PromptRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 

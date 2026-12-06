@@ -85,10 +85,10 @@ final class JobController extends Controller
         abort_if($job->user_id !== $user->id, 403);
 
         return Inertia::render('jobs/Show', [
-            'job' => $getJobData->execute($job),
-            'statusTabs' => $getStatusTabs->execute($user),
-            'categories' => $getCategories->execute($user),
-            'skills' => SkillData::collect($user->skills()->orderBy('title')->get()),
+            'job' => fn () => $getJobData->execute($job),
+            'statusTabs' => fn () => $getStatusTabs->execute($user),
+            'categories' => fn () => $getCategories->execute($user),
+            'skills' => fn () => SkillData::collect($user->skills()->orderBy('title')->get()),
         ]);
     }
 

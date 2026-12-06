@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Polza;
+namespace App\Services\Ai;
 
 use App\Contracts\AiContactFinderContract;
+use App\Contracts\AiPromptClientContract;
+use App\Enums\AiTask;
 use App\Support\JsonExtractor;
 
-final readonly class PolzaContactFinderService implements AiContactFinderContract
+final readonly class PromptContactFinderService implements AiContactFinderContract
 {
     public function __construct(
-        private PolzaChatClient $client,
+        private AiPromptClientContract $client,
         private PromptRepository $prompts,
     ) {}
 
@@ -19,22 +21,16 @@ final readonly class PolzaContactFinderService implements AiContactFinderContrac
      */
     public function find(string $companyName, ?string $city): array
     {
-        /** @var array{model: string, web: bool, temperature: float} $task */
-        $task = config('ai.polza.tasks.contacts');
-
         $location = $city !== null && $city !== '' ? ", {$city}" : '';
 
-        $content = $this->client->chat(
-            model: $task['model'],
+        $content = $this->client->complete(
+            task: AiTask::Contacts,
             system: $this->prompts->prompt('contacts'),
             user: "Компания: {$companyName}{$location}",
-            webSearch: $task['web'],
-            temperature: $task['temperature'],
         );
 
         $decoded = JsonExtractor::decode($content);
 
-        /** @var mixed $contacts */
         $contacts = $decoded['contacts'] ?? null;
 
         if (is_array($contacts)) {

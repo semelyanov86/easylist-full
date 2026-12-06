@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\Ai\FindContactsAction;
 use App\Exceptions\AiFormatterException;
+use App\Enums\AiTask;
+use App\Services\Ai\ResearchBatches;
 use App\Models\Job;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ final class AiContactFinderController extends Controller
     /**
      * Найти контакты компании через ИИ.
      */
-    public function __invoke(Request $request, Job $job, FindContactsAction $action): RedirectResponse
+    public function __invoke(Request $request, Job $job, FindContactsAction $action, ResearchBatches $research): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -27,6 +29,12 @@ final class AiContactFinderController extends Controller
 
         if (! $user->is_premium) {
             abort(403, 'Данная функция доступна только для Premium аккаунтов');
+        }
+
+        if (config('ai.provider') === 'openai') {
+            $research->start($job, AiTask::Contacts);
+
+            return back();
         }
 
         try {

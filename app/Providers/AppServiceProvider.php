@@ -6,8 +6,11 @@ namespace App\Providers;
 
 use App\Contracts\AiCompanyAnalyzerContract;
 use App\Contracts\AiContactFinderContract;
+use App\Contracts\AiCoverLetterContract;
 use App\Contracts\AiFormatterContract;
+use App\Contracts\AiPromptClientContract;
 use App\Contracts\AiTagExtractorContract;
+use App\Contracts\TickTickClientContract;
 use App\Models\User;
 use App\Services\AiClientService;
 use App\Services\AiCompanyAnalyzerService;
@@ -15,23 +18,22 @@ use App\Services\AiContactFinderService;
 use App\Services\AiCoverLetterService;
 use App\Services\AiFormatterService;
 use App\Services\AiTagExtractorService;
+use App\Services\Ai\PromptCompanyAnalyzerService;
+use App\Services\Ai\PromptContactFinderService;
+use App\Services\Ai\PromptCoverLetterService;
+use App\Services\Ai\PromptFormatterService;
+use App\Services\Ai\PromptRepository;
+use App\Services\Ai\PromptTagExtractorService;
+use App\Services\OpenAi\OpenAiResponsesClient;
 use App\Services\Polza\PolzaChatClient;
-use App\Services\Polza\PolzaCompanyAnalyzerService;
-use App\Services\Polza\PolzaContactFinderService;
-use App\Services\Polza\PolzaCoverLetterService;
-use App\Services\Polza\PolzaFormatterService;
-use App\Services\Polza\PolzaTagExtractorService;
-use App\Services\Polza\PromptRepository;
 use App\Services\TickTickClientService;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pulse\Facades\Pulse;
-use App\Contracts\AiCoverLetterContract;
-use App\Contracts\TickTickClientContract;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -124,44 +126,18 @@ class AppServiceProvider extends ServiceProvider
         /** @var string $provider */
         $provider = config('ai.provider', 'polza');
 
-        if ($provider === 'polza') {
-            $this->bindPolzaProvider();
+        if ($provider !== 'openai' && $provider !== 'polza') {
+            $this->bindClaudeProvider();
 
             return;
         }
 
-        $this->bindClaudeProvider();
-    }
-
-    /**
-     * Привязки провайдера polza.ai (промпты формируются в приложении).
-     */
-    private function bindPolzaProvider(): void
-    {
-        $this->app->singleton(AiFormatterContract::class, fn (): AiFormatterContract => new PolzaFormatterService(
-            $this->app->make(PolzaChatClient::class),
-            $this->app->make(PromptRepository::class),
-        ));
-
-        $this->app->singleton(AiTagExtractorContract::class, fn (): AiTagExtractorContract => new PolzaTagExtractorService(
-            $this->app->make(PolzaChatClient::class),
-            $this->app->make(PromptRepository::class),
-        ));
-
-        $this->app->singleton(AiCompanyAnalyzerContract::class, fn (): AiCompanyAnalyzerContract => new PolzaCompanyAnalyzerService(
-            $this->app->make(PolzaChatClient::class),
-            $this->app->make(PromptRepository::class),
-        ));
-
-        $this->app->singleton(AiContactFinderContract::class, fn (): AiContactFinderContract => new PolzaContactFinderService(
-            $this->app->make(PolzaChatClient::class),
-            $this->app->make(PromptRepository::class),
-        ));
-
-        $this->app->singleton(AiCoverLetterContract::class, fn (): AiCoverLetterContract => new PolzaCoverLetterService(
-            $this->app->make(PolzaChatClient::class),
-            $this->app->make(PromptRepository::class),
-        ));
+        $this->app->singleton(AiPromptClientContract::class, $provider === 'openai' ? OpenAiResponsesClient::class : PolzaChatClient::class);
+        $this->app->singleton(AiFormatterContract::class, PromptFormatterService::class);
+        $this->app->singleton(AiTagExtractorContract::class, PromptTagExtractorService::class);
+        $this->app->singleton(AiCompanyAnalyzerContract::class, PromptCompanyAnalyzerService::class);
+        $this->app->singleton(AiContactFinderContract::class, PromptContactFinderService::class);
+        $this->app->singleton(AiCoverLetterContract::class, PromptCoverLetterService::class);
     }
 
     /**

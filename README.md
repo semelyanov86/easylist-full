@@ -10,7 +10,7 @@
 | Frontend      | Vue 3, TypeScript 6, Inertia.js v3, Tailwind CSS v4, shadcn-vue (reka-ui), Lucide (`@lucide/vue`) |
 | Сборка        | Vite 8 (Rolldown), SSR опционально (`INERTIA_SSR_ENABLED`)                |
 | Маршрутизация | Laravel Wayfinder (type-safe TS-функции для роутов)                       |
-| ИИ            | polza.ai (по умолчанию) или Claude skill-сервер `ask.sergeyem.ru`          |
+| ИИ            | polza.ai (по умолчанию), Claude skill-сервер или OpenAI Responses API          |
 | Качество кода | PHPStan (max), ESLint + FSD-плагин, Prettier, Pint, Rector                |
 | Тесты         | PHPUnit 13                                                                |
 | Production    | Laravel Octane (RoadRunner) под systemd, очереди — Supervisor, планировщик — cron |
@@ -60,7 +60,9 @@
 - `polza` (по умолчанию) — прямые запросы к OpenAI-совместимому API polza.ai. Промпты хранятся в приложении: `resources/ai/prompts/*.md`, шаблон письма — `resources/ai/templates/cover-letter.tex`. Ключ — `POLZA_API_KEY`, модель любой задачи можно переопределить через `POLZA_MODEL_*`.
 - `claude` — прежний skill-сервер `ask.sergeyem.ru` (`AI_FORMATTER_URL`, `AI_FORMATTER_TOKEN`); промпты живут в скиллах на сервере.
 
-Поддерживается интеграция с claude и polza.
+`AI_PROVIDER=openai` направляет все пять задач в OpenAI Responses API. Добавьте `OPENAI_API_KEY` в серверный `.env`. Модель по умолчанию — `gpt-6.2-sol`. Форматирование, теги и письма используют `high`, исследование компании и поиск контактов — `xhigh` с обязательным веб-поиском. Параметры задаются через `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT` и `OPENAI_RESEARCH_REASONING_EFFORT`.
+
+Для долгого исследования из карточки вакансии нужен работающий обработчик очереди (на сервере — `queue-easylist`). После изменения `AI_PROVIDER` обновите кеш конфигурации, перезагрузите Octane и перезапустите воркеры, как при штатном деплое.
 
 ### Списки покупок
 
@@ -255,9 +257,12 @@ php artisan test --compact --filter=test_login_screen_can_be_rendered
 
 # Реальные e2e-запросы к polza.ai (платно, нужен POLZA_API_KEY в .env)
 task test:e2e
+
+# Реальные запросы к OpenAI (платно, нужен OPENAI_API_KEY в локальном .env)
+task test:e2e:openai
 ```
 
-Тесты работают на SQLite в памяти с синхронной очередью; внешние сервисы (ИИ, TickTick) подменяются Fake-реализациями из `app/Services`. Группа `e2e-polza` в обычном прогоне пропускается.
+Тесты работают на SQLite в памяти с синхронной очередью; внешние сервисы (ИИ, TickTick) подменяются Fake-реализациями из `app/Services`. Группы `e2e-polza` и `e2e-openai` запускаются отдельно.
 
 ## Деплой
 

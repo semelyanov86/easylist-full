@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Polza;
+namespace App\Services\Ai;
 
+use App\Contracts\AiPromptClientContract;
 use App\Contracts\AiTagExtractorContract;
+use App\Enums\AiTask;
 use App\Support\JsonExtractor;
 
-final readonly class PolzaTagExtractorService implements AiTagExtractorContract
+final readonly class PromptTagExtractorService implements AiTagExtractorContract
 {
     public function __construct(
-        private PolzaChatClient $client,
+        private AiPromptClientContract $client,
         private PromptRepository $prompts,
     ) {}
 
@@ -19,28 +21,28 @@ final readonly class PolzaTagExtractorService implements AiTagExtractorContract
      */
     public function extract(array $context): array
     {
-        /** @var array{model: string, web: bool, temperature: float} $task */
-        $task = config('ai.polza.tasks.tags');
-
-        $content = $this->client->chat(
-            model: $task['model'],
+        $content = $this->client->complete(
+            task: AiTask::Tags,
             system: $this->prompts->prompt('tags'),
             user: $this->buildUser($context),
-            webSearch: $task['web'],
-            temperature: $task['temperature'],
         );
 
         $decoded = JsonExtractor::decode($content);
 
-        /** @var mixed $tags */
         $tags = $decoded['tags'] ?? null;
 
         if (! is_array($tags)) {
             return [];
         }
 
-        /** @var list<string> */
-        return array_values(array_filter($tags, fn (mixed $tag): bool => is_string($tag) && $tag !== ''));
+        $skills = [];
+        foreach ($tags as $tag) {
+            if (is_string($tag) && $tag !== '') {
+                $skills[] = $tag;
+            }
+        }
+
+        return $skills;
     }
 
     /**

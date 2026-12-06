@@ -36,7 +36,7 @@ class PolzaE2ETest extends TestCase
             $this->markTestSkipped('POLZA_API_KEY не задан.');
         }
 
-        config()->set('ai.provider', 'polza');
+        $this->assertSame('polza', config('ai.provider'));
     }
 
     public function test_format_returns_markdown(): void

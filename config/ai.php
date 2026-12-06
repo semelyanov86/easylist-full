@@ -9,13 +9,21 @@ return [
     | Провайдер ИИ по умолчанию
     |--------------------------------------------------------------------------
     |
-    | Поддерживаемые значения: "polza", "claude".
+    | Поддерживаемые значения: "polza", "claude", "openai".
     | "polza" — прямые запросы к polza.ai (OpenAI-совместимый API), промпты
     | формируются в приложении. "claude" — старый skill-сервер ask.sergeyem.ru.
     |
     */
 
     'provider' => env('AI_PROVIDER', 'polza'),
+
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY', ''),
+        'model' => env('OPENAI_MODEL', 'gpt-6.2-sol'),
+        'reasoning_effort' => env('OPENAI_REASONING_EFFORT', 'high'),
+        'research_reasoning_effort' => env('OPENAI_RESEARCH_REASONING_EFFORT', 'xhigh'),
+        'timeout' => (int) env('OPENAI_TIMEOUT', 600),
+    ],
 
     /*
     |--------------------------------------------------------------------------

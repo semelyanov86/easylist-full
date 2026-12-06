@@ -11,3 +11,5 @@ Artisan::command('inspire', function (): void {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('ticktick:sync')->dailyAt('06:00');
+
+Schedule::command('queue:prune-batches')->daily();
