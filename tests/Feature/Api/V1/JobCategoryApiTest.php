@@ -121,4 +121,46 @@ class JobCategoryApiTest extends TestCase
         $response->assertOk()
             ->assertJsonCount(1, 'data');
     }
+
+    public function test_index_returns_not_deleted_jobs_count_per_category(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $emptyCategory = JobCategory::factory()->for($this->user)->create();
+        Job::factory()->count(2)->for($this->user)->for($this->status, 'status')->for($this->category, 'category')->create();
+        Job::factory()->for($this->user)->for($this->status, 'status')->for($this->category, 'category')->create()->delete();
+
+        $response = $this->getJson('/api/v1/job-categories');
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.id', (string) $this->category->id)
+            ->assertJsonPath('data.0.attributes.jobs_count', 2)
+            ->assertJsonStructure(['data' => [['attributes' => ['title', 'currency', 'currency_symbol', 'order_column', 'jobs_count']]]])
+            ->assertJsonPath('data.1.id', (string) $emptyCategory->id)
+            ->assertJsonPath('data.1.attributes.jobs_count', 0);
+    }
+
+    public function test_jobs_ignores_category_filter_from_query(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $otherCategory = JobCategory::factory()->for($this->user)->create();
+        $inCategory = Job::factory()->for($this->user)->for($this->status, 'status')->for($this->category, 'category')->create();
+        Job::factory()->for($this->user)->for($this->status, 'status')->for($otherCategory, 'category')->create();
+
+        $response = $this->getJson("/api/v1/job-categories/{$this->category->id}/jobs?filter[job_category_id]={$otherCategory->id}");
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', (string) $inCategory->id);
+    }
+
+    public function test_jobs_of_other_users_category_returns_403(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $foreignCategory = JobCategory::factory()->for(User::factory())->create();
+
+        $this->getJson("/api/v1/job-categories/{$foreignCategory->id}/jobs")->assertForbidden();
+    }
 }

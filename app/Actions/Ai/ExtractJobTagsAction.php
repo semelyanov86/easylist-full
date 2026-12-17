@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Ai;
 
+use App\Actions\Skill\FindOrCreateSkillAction;
 use App\Contracts\AiTagExtractorContract;
 use App\Data\SkillData;
 use App\Models\Job;
@@ -13,6 +14,7 @@ final readonly class ExtractJobTagsAction
 {
     public function __construct(
         private AiTagExtractorContract $extractor,
+        private FindOrCreateSkillAction $findOrCreateSkill,
     ) {}
 
     /**
@@ -38,11 +40,14 @@ final readonly class ExtractJobTagsAction
 
         $skillIds = [];
         foreach ($tags as $tag) {
-            $skill = $user->skills()->firstOrCreate(['title' => $tag]);
-            $skillIds[] = $skill->id;
+            if (trim($tag) === '') {
+                continue;
+            }
+
+            $skillIds[] = $this->findOrCreateSkill->execute($user, $tag)->id;
         }
 
-        $job->skills()->syncWithoutDetaching($skillIds);
+        $job->skills()->syncWithoutDetaching(array_values(array_unique($skillIds)));
 
         return array_values(
             $job->skills()

@@ -95,6 +95,21 @@ class AiExtractJobTagsTest extends TestCase
         $this->assertSame(2, $job->skills()->count());
     }
 
+    public function test_tags_differing_only_in_case_reuse_existing_skill(): void
+    {
+        $user = User::factory()->premium()->create();
+        $job = Job::factory()->for($user)->create();
+
+        $existing = Skill::factory()->for($user)->create(['title' => 'PostgreSQL']);
+
+        $this->fakeExtractor->withResponse(['postgresql', 'POSTGRESQL ', '  ']);
+
+        $this->actingAs($user)->postJson(route('ai.extract-job-tags', $job))->assertOk();
+
+        $this->assertSame(1, $user->skills()->count());
+        $this->assertSame([$existing->id], $job->skills()->pluck('skills.id')->all());
+    }
+
     public function test_previously_attached_skills_are_preserved(): void
     {
         $user = User::factory()->premium()->create();

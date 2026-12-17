@@ -11,8 +11,10 @@ use App\Http\Controllers\Api\V1\JobCommentController;
 use App\Http\Controllers\Api\V1\JobController;
 use App\Http\Controllers\Api\V1\JobDocumentController;
 use App\Http\Controllers\Api\V1\JobPublicController;
+use App\Http\Controllers\Api\V1\JobStatusController;
 use App\Http\Controllers\Api\V1\ShoppingItemController;
 use App\Http\Controllers\Api\V1\ShoppingListController;
+use App\Http\Controllers\Api\V1\SkillController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\TaskController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -77,6 +79,16 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.job-categories.show');
         Route::get('job-categories/{jobCategory}/jobs', [JobCategoryController::class, 'jobs'])
             ->name('api.v1.job-categories.jobs');
+
+        // Статусы вакансий
+        Route::get('job-statuses', [JobStatusController::class, 'index'])
+            ->name('api.v1.job-statuses.index');
+
+        // Навыки (теги вакансий)
+        Route::get('skills', [SkillController::class, 'index'])
+            ->name('api.v1.skills.index');
+        Route::post('skills', [SkillController::class, 'store'])
+            ->name('api.v1.skills.store');
 
         // ИИ-процессы (фоновые)
         Route::post('jobs/{job}/analyze-company', CompanyAnalysisController::class)

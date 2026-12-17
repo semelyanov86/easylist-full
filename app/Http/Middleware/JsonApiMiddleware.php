@@ -30,7 +30,7 @@ final class JsonApiMiddleware
             $response->headers->set('Content-Type', self::CONTENT_TYPE);
 
             if ($response->getStatusCode() === 422) {
-                $this->transformValidationErrors($response);
+                $this->transformValidationErrors($response, $request->isMethodSafe());
             }
         }
 
@@ -39,8 +39,11 @@ final class JsonApiMiddleware
 
     /**
      * Трансформировать ошибки валидации Laravel в формат JSON:API.
+     *
+     * У GET-запросов нет тела, поэтому ошибка указывает на query-параметр (source.parameter),
+     * у остальных — на атрибут тела запроса (source.pointer).
      */
-    private function transformValidationErrors(JsonResponse $response): void
+    private function transformValidationErrors(JsonResponse $response, bool $isQueryRequest): void
     {
         /** @var array<string, mixed> $data */
         $data = $response->getData(true);
@@ -60,11 +63,28 @@ final class JsonApiMiddleware
                     'status' => '422',
                     'title' => 'Ошибка валидации',
                     'detail' => $message,
-                    'source' => ['pointer' => "/data/attributes/{$field}"],
+                    'source' => $isQueryRequest
+                        ? ['parameter' => $this->toQueryParameter($field)]
+                        : ['pointer' => "/data/attributes/{$field}"],
                 ];
             }
         }
 
         $response->setData(['errors' => $jsonApiErrors]);
+    }
+
+    /**
+     * Имя поля валидации в нотации query-параметра: filter.skill_ids.0 → filter[skill_ids][0].
+     */
+    private function toQueryParameter(string $field): string
+    {
+        $segments = explode('.', $field);
+        $parameter = array_shift($segments);
+
+        foreach ($segments as $segment) {
+            $parameter .= "[{$segment}]";
+        }
+
+        return $parameter;
     }
 }

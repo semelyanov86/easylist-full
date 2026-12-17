@@ -21,6 +21,7 @@ final readonly class CreateJobAction
      *     resume_version_url?: string|null,
      *     salary?: int|null,
      *     location_city?: string|null,
+     *     is_favorite?: bool,
      * }  $data
      */
     public function execute(User $user, array $data): Job

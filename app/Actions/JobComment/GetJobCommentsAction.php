@@ -6,7 +6,6 @@ namespace App\Actions\JobComment;
 
 use App\Data\JobCommentData;
 use App\Models\Job;
-use App\Models\JobComment;
 
 final readonly class GetJobCommentsAction
 {
@@ -20,12 +19,6 @@ final readonly class GetJobCommentsAction
             ->latest()
             ->get();
 
-        return array_values($comments->map(fn (JobComment $comment): JobCommentData => new JobCommentData(
-            id: $comment->id,
-            body: $comment->body,
-            author_name: $comment->user->name ?? '',
-            user_id: $comment->user_id,
-            created_at: $comment->created_at?->toISOString() ?? '',
-        ))->all());
+        return array_values($comments->map(JobCommentData::fromModel(...))->all());
     }
 }

@@ -7,24 +7,26 @@ namespace App\Http\Resources\Api\V1;
 use App\Data\ContactData;
 use App\Data\JobCommentData;
 use App\Data\JobDocumentData;
+use App\Data\JobIncludesData;
 use App\Data\JobShowData;
 use App\Data\JobTaskData;
 use App\Data\SkillData;
+use App\Enums\JobInclude;
 use Illuminate\Http\Request;
 
 /**
- * Ресурс вакансии для детального просмотра (работает с JobShowData).
+ * Ресурс вакансии: одинаковые атрибуты и связи для списка, просмотра и ответов на запись.
+ *
+ * Связи status, category и skills есть всегда (skills — пустой список, если навыков нет),
+ * остальные — только если запрошены. В included попадают только запрошенные связи.
  *
  * @property JobShowData $resource
  */
 final class JobResource extends BaseJsonApiResource
 {
-    /**
-     * @param  list<string>  $includes
-     */
     public function __construct(
         JobShowData $resource,
-        private readonly array $includes = [],
+        private readonly JobIncludesData $includes = new JobIncludesData(),
     ) {
         parent::__construct($resource);
     }
@@ -38,42 +40,45 @@ final class JobResource extends BaseJsonApiResource
     {
         $included = [];
 
-        $included[] = new JobStatusResource($this->resource->status)->toArray($request);
-        $included[] = new JobCategoryResource($this->resource->category)->toArray($request);
-
-        foreach ($this->resource->skills as $skill) {
-            $included[] = [
-                'type' => 'skills',
-                'id' => (string) $skill->id,
-                'attributes' => ['title' => $skill->title],
-            ];
+        if ($this->includes->has(JobInclude::Status)) {
+            $included[] = new JobStatusResource($this->resource->status)->toArray($request);
         }
 
-        if (in_array('contacts', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Category)) {
+            $included[] = new JobCategoryResource($this->resource->category)->toArray($request);
+        }
+
+        if ($this->includes->has(JobInclude::Skills)) {
+            foreach ($this->resource->skills as $skill) {
+                $included[] = new SkillResource($skill)->toArray($request);
+            }
+        }
+
+        if ($this->includes->has(JobInclude::Contacts)) {
             foreach ($this->resource->contacts as $contact) {
                 $included[] = new ContactResource($contact)->toArray($request);
             }
         }
 
-        if (in_array('comments', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Comments)) {
             foreach ($this->resource->comments as $comment) {
                 $included[] = new JobCommentResource($comment)->toArray($request);
             }
         }
 
-        if (in_array('documents', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Documents)) {
             foreach ($this->resource->documents as $document) {
                 $included[] = new JobDocumentResource($document)->toArray($request);
             }
         }
 
-        if (in_array('tasks', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Tasks)) {
             foreach ($this->resource->tasks as $task) {
                 $included[] = new JobTaskResource($task)->toArray($request);
             }
         }
 
-        if (in_array('company-info', $this->includes, true) && $this->resource->company_info !== null) {
+        if ($this->includes->has(JobInclude::CompanyInfo) && $this->resource->company_info !== null) {
             $included[] = new CompanyInfoResource($this->resource->company_info)->toArray($request);
         }
 
@@ -101,6 +106,7 @@ final class JobResource extends BaseJsonApiResource
             'salary' => $this->resource->salary,
             'is_favorite' => $this->resource->is_favorite,
             'created_at' => $this->resource->created_at,
+            'updated_at' => $this->resource->updated_at,
         ];
     }
 
@@ -113,47 +119,44 @@ final class JobResource extends BaseJsonApiResource
         $relationships = [
             'status' => $this->toOneRelationship('job-statuses', $this->resource->job_status_id),
             'category' => $this->toOneRelationship('job-categories', $this->resource->job_category_id),
+            'skills' => $this->toManyRelationship(
+                'skills',
+                array_map(static fn (SkillData $skill): int => $skill->id, $this->resource->skills),
+            ),
         ];
 
-        if ($this->resource->skills !== []) {
-            $relationships['skills'] = $this->toManyRelationship(
-                'skills',
-                array_map(fn (SkillData $s): int => $s->id, $this->resource->skills),
-            );
-        }
-
-        if (in_array('contacts', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Contacts)) {
             $relationships['contacts'] = $this->toManyRelationship(
                 'contacts',
-                array_map(fn (ContactData $c): int => $c->id, $this->resource->contacts),
+                array_map(static fn (ContactData $contact): int => $contact->id, $this->resource->contacts),
             );
         }
 
-        if (in_array('comments', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Comments)) {
             $relationships['comments'] = $this->toManyRelationship(
                 'comments',
-                array_map(fn (JobCommentData $c): int => $c->id, $this->resource->comments),
+                array_map(static fn (JobCommentData $comment): int => $comment->id, $this->resource->comments),
             );
         }
 
-        if (in_array('documents', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Documents)) {
             $relationships['documents'] = $this->toManyRelationship(
                 'documents',
-                array_map(fn (JobDocumentData $d): int => $d->id, $this->resource->documents),
+                array_map(static fn (JobDocumentData $document): int => $document->id, $this->resource->documents),
             );
         }
 
-        if (in_array('tasks', $this->includes, true)) {
+        if ($this->includes->has(JobInclude::Tasks)) {
             $relationships['tasks'] = $this->toManyRelationship(
                 'tasks',
-                array_map(fn (JobTaskData $t): int => $t->id, $this->resource->tasks),
+                array_map(static fn (JobTaskData $task): int => $task->id, $this->resource->tasks),
             );
         }
 
-        if (in_array('company-info', $this->includes, true) && $this->resource->company_info !== null) {
+        if ($this->includes->has(JobInclude::CompanyInfo)) {
             $relationships['company-info'] = $this->toOneRelationship(
                 'company-infos',
-                $this->resource->company_info->id,
+                $this->resource->company_info?->id,
             );
         }
 

@@ -32,13 +32,17 @@ final readonly class CreateDefaultSkillsAction
         'AWS',
     ];
 
+    public function __construct(
+        private FindOrCreateSkillAction $findOrCreateSkill = new FindOrCreateSkillAction(),
+    ) {}
+
     /**
      * Идемпотентно создаёт дефолтные навыки для пользователя.
      */
     public function execute(User $user): void
     {
         foreach (self::DEFAULT_SKILLS as $title) {
-            $user->skills()->firstOrCreate(['title' => $title]);
+            $this->findOrCreateSkill->execute($user, $title);
         }
     }
 }

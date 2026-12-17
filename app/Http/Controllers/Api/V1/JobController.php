@@ -4,163 +4,93 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Job\CreateJobAction;
+use App\Actions\Job\CreateJobWithSkillsAction;
 use App\Actions\Job\DeleteJobAction;
-use App\Actions\Job\GetJobShowDataAction;
-use App\Actions\Job\GetUserJobsQuery;
+use App\Actions\Job\GetJobListPageQuery;
+use App\Actions\Job\GetJobWithIncludesQuery;
 use App\Actions\Job\MoveJobToStatusAction;
 use App\Actions\Job\ShareJobAction;
 use App\Actions\Job\ToggleFavoriteAction;
-use App\Actions\Job\UpdateJobAction;
-use App\Actions\Skill\SyncJobSkillsAction;
-use App\Data\JobIndexFiltersData;
+use App\Actions\Job\UpdateJobWithSkillsAction;
+use App\Data\JobIncludesData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ListJobsRequest;
+use App\Http\Requests\Api\V1\StoreJobRequest;
+use App\Http\Requests\Api\V1\UpdateJobRequest;
 use App\Http\Requests\MoveJobRequest;
-use App\Http\Requests\StoreJobRequest;
-use App\Http\Requests\UpdateJobRequest;
-use App\Http\Resources\Api\V1\JobResource;
-use App\Http\Traits\BuildsJobListJsonApi;
-use App\Http\Traits\JsonApiResponses;
+use App\Http\Traits\ParsesJobIncludes;
+use App\Http\Traits\RendersJobsJsonApi;
 use App\Models\Job;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\Paginator;
-use App\Models\User;
 
 final class JobController extends Controller
 {
-    use BuildsJobListJsonApi;
-    use JsonApiResponses;
-
-    private const array ALLOWED_INCLUDES = ['contacts', 'comments', 'documents', 'tasks', 'company-info'];
+    use ParsesJobIncludes;
+    use RendersJobsJsonApi;
 
     /**
-     * Список вакансий с фильтрацией и пагинацией.
+     * Список вакансий с фильтрацией, сортировкой, пагинацией и include.
      */
-    public function index(Request $request, GetUserJobsQuery $query): JsonResponse
+    public function index(ListJobsRequest $request, GetJobListPageQuery $getJobs): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $filters = $this->buildFilters($request);
-        $perPage = $this->getPageSize($request);
-        $includes = $this->parseIncludes($request);
-        $this->validateIncludes($includes, self::ALLOWED_INCLUDES);
+        $query = $request->toQueryData();
 
-        Paginator::currentPageResolver(fn (): int => $this->getPageNumber($request));
-
-        if ($includes !== []) {
-            $eagerLoad = $this->resolveJobEagerLoad($includes);
-            $paginator = $query->executeWithModels($user, $filters, $eagerLoad, $perPage);
-
-            $data = [];
-            $included = [];
-            $seen = [];
-
-            /** @var Job $job */
-            foreach ($paginator->items() as $job) {
-                $data[] = $this->jobModelToJsonApi($job, $includes);
-                $this->collectJobIncluded($job, $includes, $request, $included, $seen);
-            }
-
-            return $this->jsonApiPaginated($paginator, $data, $included); // @phpstan-ignore argument.type
-        }
-
-        $paginator = $query->execute($user, $filters, $perPage);
-
-        $data = array_map(
-            $this->jobListItemToJsonApi(...),
-            array_values($paginator->items()),
-        );
-
-        return $this->jsonApiPaginated($paginator, $data); // @phpstan-ignore argument.type
+        return $this->jobListResponse($request, $getJobs->execute($user, $query), $query->includes);
     }
 
     /**
      * Детальный просмотр вакансии.
      */
-    public function show(Request $request, Job $job, GetJobShowDataAction $action): JsonResponse
+    public function show(Request $request, Job $job, GetJobWithIncludesQuery $getJob): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         abort_if($job->user_id !== $user->id, 403);
 
-        $includes = $this->parseIncludes($request);
-        $this->validateIncludes($includes, self::ALLOWED_INCLUDES);
+        $includes = JobIncludesData::forDetail($this->parseJobIncludes($request));
 
-        $data = $action->execute($job);
-        $resource = new JobResource($data, $includes);
-
-        return $this->jsonApiSingle(
-            $resource->toArray($request),
-            $resource->buildIncluded($request),
-        );
+        return $this->jobResponse($request, $getJob->execute($job, $includes), $includes);
     }
 
     /**
-     * Создать вакансию.
+     * Создать вакансию (навыки — по id или по названиям).
      */
     public function store(
         StoreJobRequest $request,
-        CreateJobAction $action,
-        SyncJobSkillsAction $syncSkills,
-        GetJobShowDataAction $showAction,
+        CreateJobWithSkillsAction $action,
+        GetJobWithIncludesQuery $getJob,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{title: string, company_name: string, job_status_id: int, job_category_id: int, description?: string|null, job_url?: string|null, salary?: int|null, location_city?: string|null, skill_ids?: list<int>|null} $data */
-        $data = $request->validated();
+        $job = $action->execute($user, $request->jobAttributes(), $request->skillsInput());
 
-        /** @var list<int> $skillIds */
-        $skillIds = $data['skill_ids'] ?? [];
-        unset($data['skill_ids']);
-
-        $job = $action->execute($user, $data);
-        $syncSkills->execute($user, $job, $skillIds);
-
-        $showData = $showAction->execute($job->fresh() ?? $job);
-        $resource = new JobResource($showData);
-
-        return $this->jsonApiCreated(
-            $resource->toArray($request),
-            $resource->buildIncluded($request),
-        );
+        return $this->writtenJobResponse($request, $job, $getJob, 201);
     }
 
     /**
-     * Обновить вакансию.
+     * Обновить вакансию: PUT — основные поля целиком, PATCH — только переданные поля.
      */
     public function update(
         UpdateJobRequest $request,
         Job $job,
-        UpdateJobAction $action,
-        SyncJobSkillsAction $syncSkills,
-        GetJobShowDataAction $showAction,
+        UpdateJobWithSkillsAction $action,
+        GetJobWithIncludesQuery $getJob,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
 
         abort_if($job->user_id !== $user->id, 403);
 
-        /** @var array{title: string, company_name: string, job_status_id: int, job_category_id: int, description?: string|null, job_url?: string|null, salary?: int|null, location_city?: string|null, skill_ids?: list<int>|null} $data */
-        $data = $request->validated();
+        $action->execute($user, $job, $request->jobAttributes(), $request->skillsInput());
 
-        /** @var list<int> $skillIds */
-        $skillIds = $data['skill_ids'] ?? [];
-        unset($data['skill_ids']);
-
-        $action->execute($user, $job, $data);
-        $syncSkills->execute($user, $job, $skillIds);
-
-        $showData = $showAction->execute($job->fresh() ?? $job);
-        $resource = new JobResource($showData);
-
-        return $this->jsonApiSingle(
-            $resource->toArray($request),
-            $resource->buildIncluded($request),
-        );
+        return $this->writtenJobResponse($request, $job, $getJob);
     }
 
     /**
@@ -185,7 +115,7 @@ final class JobController extends Controller
         MoveJobRequest $request,
         Job $job,
         MoveJobToStatusAction $action,
-        GetJobShowDataAction $showAction,
+        GetJobWithIncludesQuery $getJob,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -197,13 +127,7 @@ final class JobController extends Controller
 
         $action->execute($user, $job, $statusId);
 
-        $showData = $showAction->execute($job->fresh() ?? $job);
-        $resource = new JobResource($showData);
-
-        return $this->jsonApiSingle(
-            $resource->toArray($request),
-            $resource->buildIncluded($request),
-        );
+        return $this->writtenJobResponse($request, $job, $getJob);
     }
 
     /**
@@ -213,7 +137,7 @@ final class JobController extends Controller
         Request $request,
         Job $job,
         ToggleFavoriteAction $action,
-        GetJobShowDataAction $showAction,
+        GetJobWithIncludesQuery $getJob,
     ): JsonResponse {
         /** @var User $user */
         $user = $request->user();
@@ -222,13 +146,7 @@ final class JobController extends Controller
 
         $action->execute($job);
 
-        $showData = $showAction->execute($job->fresh() ?? $job);
-        $resource = new JobResource($showData);
-
-        return $this->jsonApiSingle(
-            $resource->toArray($request),
-            $resource->buildIncluded($request),
-        );
+        return $this->writtenJobResponse($request, $job, $getJob);
     }
 
     /**
@@ -251,26 +169,16 @@ final class JobController extends Controller
     }
 
     /**
-     * Построить фильтры из JSON:API query parameters.
+     * Ответ с вакансией после записи: актуальные данные из БД, статус, категория и навыки в included.
      */
-    private function buildFilters(Request $request): JobIndexFiltersData
-    {
-        /** @var string|null $statusId */
-        $statusId = $request->input('filter.status_id');
+    private function writtenJobResponse(
+        Request $request,
+        Job $job,
+        GetJobWithIncludesQuery $getJob,
+        int $status = 200,
+    ): JsonResponse {
+        $includes = JobIncludesData::forDetail();
 
-        /** @var string|null $categoryId */
-        $categoryId = $request->input('filter.job_category_id');
-
-        /** @var string|null $isFavorite */
-        $isFavorite = $request->input('filter.is_favorite');
-
-        return JobIndexFiltersData::from([
-            'search' => $request->input('filter.search'),
-            'status_id' => $statusId !== null ? (int) $statusId : null,
-            'date_from' => $request->input('filter.date_from'),
-            'date_to' => $request->input('filter.date_to'),
-            'job_category_id' => $categoryId !== null ? (int) $categoryId : null,
-            'is_favorite' => $isFavorite !== null ? (bool) $isFavorite : null,
-        ]);
+        return $this->jobResponse($request, $getJob->execute($job->refresh(), $includes), $includes, $status);
     }
 }

@@ -6,7 +6,7 @@ info:
 
     Все ответы используют формат JSON:API (`application/vnd.api+json`).
     Авторизация через Bearer-токен (Laravel Sanctum).
-  version: 1.0.0
+  version: 1.1.0
   contact:
     name: EasyList Team
 
@@ -21,6 +21,10 @@ tags:
     description: CRUD вакансий, фильтрация, пагинация
   - name: Job Categories
     description: Списки (категории) вакансий
+  - name: Skills
+    description: Справочник навыков / тегов вакансий
+  - name: Job Statuses
+    description: Статусы вакансий
   - name: Comments
     description: Комментарии к вакансиям
   - name: Documents
@@ -47,6 +51,7 @@ security:
 
 paths:
   /me:
+
     get:
       operationId: getMe
       summary: Получить текущего пользователя
@@ -65,59 +70,129 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   /jobs:
+
     get:
       operationId: listJobs
-      summary: Список вакансий с фильтрацией и пагинацией
+      summary: Список вакансий с фильтрацией, сортировкой и пагинацией
+      description: |
+        Возвращаются только вакансии текущего пользователя. Разные фильтры объединяются через AND.
+        Текстовый поиск не учитывает регистр; символы % и _ трактуются буквально.
+        Фильтры по чужому навыку, категории или статусу дают пустой результат.
+        Неизвестные ключи filter[...] и page[...], а также недопустимые значения возвращают 422
+        с source.parameter. Неизвестный include возвращает 400.
+
+        Примеры запросов:
+        - ?filter[search]=Laravel
+        - ?filter[company_name]=Siemens
+        - ?filter[title]=PHP&filter[location_city]=Berlin
+        - ?filter[job_category_id]=5&filter[status_id]=2
+        - ?filter[skill_ids][]=1&filter[skill_ids][]=2&filter[skills_match]=all
+        - ?filter[location_city]=Berlin&sort=-salary
+        - ?sort=status&page[size]=100
+        - ?include=skills,status,category
       tags: [Jobs]
       parameters:
         - $ref: '#/components/parameters/Include'
         - $ref: '#/components/parameters/PageNumber'
         - $ref: '#/components/parameters/PageSize'
-        - name: filter[search]
-          in: query
-          schema:
-            type: string
-          description: Поиск по title, company_name, location_city
-        - name: filter[status_id]
-          in: query
-          schema:
-            type: integer
-          description: Фильтр по статусу
-        - name: filter[job_category_id]
-          in: query
-          schema:
-            type: integer
-          description: Фильтр по категории
-        - name: filter[is_favorite]
-          in: query
-          schema:
-            type: boolean
-          description: Только избранные
-        - name: filter[date_from]
-          in: query
-          schema:
-            type: string
-            format: date
-          description: Дата создания от
-        - name: filter[date_to]
-          in: query
-          schema:
-            type: string
-            format: date
-          description: Дата создания до
+        - $ref: '#/components/parameters/JobSort'
+        - $ref: '#/components/parameters/FilterSearch'
+        - $ref: '#/components/parameters/FilterTitle'
+        - $ref: '#/components/parameters/FilterCompanyName'
+        - $ref: '#/components/parameters/FilterLocationCity'
+        - $ref: '#/components/parameters/FilterStatusId'
+        - $ref: '#/components/parameters/FilterJobCategoryId'
+        - $ref: '#/components/parameters/FilterIsFavorite'
+        - $ref: '#/components/parameters/FilterDateFrom'
+        - $ref: '#/components/parameters/FilterDateTo'
+        - $ref: '#/components/parameters/FilterSkillId'
+        - $ref: '#/components/parameters/FilterSkillIds'
+        - $ref: '#/components/parameters/FilterSkillsMatch'
       responses:
         '200':
-          description: Пагинированный список вакансий
+          description: Пагинированный список вакансий; пример для include=skills.
           content:
             application/vnd.api+json:
               schema:
                 $ref: '#/components/schemas/PaginatedJobsResponse'
+              example:
+                data:
+                  - type: jobs
+                    id: '42'
+                    attributes:
+                      uuid: null
+                      title: Senior PHP Developer
+                      company_name: Example GmbH
+                      description: Разработка backend на Laravel
+                      job_url: https://example.com/jobs/123
+                      resume_version_url: https://example.com/resume/v2
+                      salary: 85000
+                      location_city: Berlin
+                      is_favorite: true
+                      created_at: '2026-12-17T10:00:00+00:00'
+                      updated_at: '2026-12-17T12:00:00+00:00'
+                    relationships:
+                      status:
+                        data:
+                          type: job-statuses
+                          id: '1'
+                      category:
+                        data:
+                          type: job-categories
+                          id: '5'
+                      skills:
+                        data:
+                          - type: skills
+                            id: '1'
+                          - type: skills
+                            id: '2'
+                included:
+                  - type: job-statuses
+                    id: '1'
+                    attributes:
+                      title: Отклик
+                      description: null
+                      color: blue
+                      order_column: 1
+                  - type: job-categories
+                    id: '5'
+                    attributes:
+                      title: Работа
+                      description: null
+                      currency: eur
+                      currency_symbol: €
+                      order_column: 1
+                  - type: skills
+                    id: '1'
+                    attributes:
+                      title: PHP
+                  - type: skills
+                    id: '2'
+                    attributes:
+                      title: Laravel
+                meta:
+                  current_page: 1
+                  from: 1
+                  last_page: 1
+                  per_page: 15
+                  to: 1
+                  total: 1
+                links:
+                  first: https://easylist.sergeyem.ru/api/v1/jobs?include=skills&page%5Bnumber%5D=1&page%5Bsize%5D=15
+                  last: https://easylist.sergeyem.ru/api/v1/jobs?include=skills&page%5Bnumber%5D=1&page%5Bsize%5D=15
+                  prev: null
+                  next: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
     post:
       operationId: createJob
       summary: Создать вакансию
+      description: Создаёт вакансию и её навыки в одной транзакции. Статус, категория и навыки всегда присутствуют в included.
       tags: [Jobs]
       requestBody:
         required: true
@@ -125,9 +200,38 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StoreJobRequest'
+            examples:
+              byIds:
+                summary: Навыки по идентификаторам
+                value:
+                  title: Senior PHP Developer
+                  company_name: Example GmbH
+                  job_status_id: 1
+                  job_category_id: 5
+                  description: Разработка backend на Laravel
+                  job_url: https://example.com/jobs/123
+                  resume_version_url: https://example.com/resume/v2
+                  salary: 85000
+                  location_city: Berlin
+                  is_favorite: true
+                  skill_ids: [1, 4, 7]
+              byNames:
+                summary: Навыки по названиям
+                value:
+                  title: Senior PHP Developer
+                  company_name: Example GmbH
+                  job_status_id: 1
+                  job_category_id: 5
+                  description: Разработка backend на Laravel
+                  job_url: https://example.com/jobs/123
+                  resume_version_url: https://example.com/resume/v2
+                  salary: 85000
+                  location_city: Berlin
+                  is_favorite: true
+                  skills: [PHP, Laravel, PostgreSQL, Docker, Redis]
       responses:
         '201':
-          description: Вакансия создана
+          description: Вакансия создана. Статус, категория и навыки всегда присутствуют в included.
           content:
             application/vnd.api+json:
               schema:
@@ -138,9 +242,12 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}:
+
     get:
       operationId: showJob
       summary: Детальный просмотр вакансии
+      description: Статус, категория и навыки всегда присутствуют в included. Чужая вакансия возвращает 403, отсутствующая —
+        404.
       tags: [Jobs]
       parameters:
         - $ref: '#/components/parameters/JobId'
@@ -152,6 +259,8 @@ paths:
             application/vnd.api+json:
               schema:
                 $ref: '#/components/schemas/SingleJobResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -161,7 +270,10 @@ paths:
 
     put:
       operationId: updateJob
-      summary: Обновить вакансию
+      summary: Полностью обновить основные поля вакансии
+      description: |
+        Обязательны title, company_name, job_status_id и job_category_id. Непереданные необязательные поля
+        остаются без изменений. Статус, категория и навыки всегда присутствуют в included.
       tags: [Jobs]
       parameters:
         - $ref: '#/components/parameters/JobId'
@@ -173,7 +285,7 @@ paths:
               $ref: '#/components/schemas/UpdateJobRequest'
       responses:
         '200':
-          description: Вакансия обновлена
+          description: Вакансия обновлена. Статус, категория и навыки всегда присутствуют в included.
           content:
             application/vnd.api+json:
               schema:
@@ -182,6 +294,45 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    patch:
+      operationId: patchJob
+      summary: Частично обновить вакансию
+      description: |
+        Меняются только переданные поля; переданные основные поля не могут быть пустыми. Непереданные поля и
+        навыки остаются без изменений. Статус, категория и навыки всегда присутствуют в included.
+      tags: [Jobs]
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateJobRequest'
+            examples:
+              patchPartial:
+                summary: Изменить зарплату и заменить набор навыков
+                value:
+                  salary: 95000
+                  skills: [PHP, Laravel, Redis]
+      responses:
+        '200':
+          description: Вакансия обновлена. Статус, категория и навыки всегда присутствуют в included.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/SingleJobResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -200,6 +351,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /jobs/{jobId}/status:
+
     patch:
       operationId: moveJobStatus
       summary: Переместить вакансию в другой статус
@@ -219,7 +371,7 @@ paths:
                   description: ID нового статуса
       responses:
         '200':
-          description: Статус обновлён
+          description: Статус обновлён. Статус, категория и навыки всегда присутствуют в included.
           content:
             application/vnd.api+json:
               schema:
@@ -232,6 +384,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}/favorite:
+
     patch:
       operationId: toggleFavorite
       summary: Переключить статус избранного
@@ -240,7 +393,7 @@ paths:
         - $ref: '#/components/parameters/JobId'
       responses:
         '200':
-          description: Статус избранного переключён
+          description: Статус избранного переключён. Статус, категория и навыки всегда присутствуют в included.
           content:
             application/vnd.api+json:
               schema:
@@ -251,6 +404,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /jobs/{jobId}/share:
+
     post:
       operationId: shareJob
       summary: Сгенерировать публичную ссылку (назначить UUID)
@@ -286,6 +440,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /jobs/{jobId}/comments:
+
     get:
       operationId: listJobComments
       summary: Получить комментарии вакансии
@@ -344,6 +499,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}/documents:
+
     get:
       operationId: listJobDocuments
       summary: Получить документы вакансии
@@ -397,6 +553,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}/contacts:
+
     get:
       operationId: listJobContacts
       summary: Получить контакты вакансии
@@ -450,6 +607,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}/contacts/{contactId}:
+
     delete:
       operationId: deleteJobContact
       summary: Удалить контакт вакансии
@@ -470,6 +628,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /statistics:
+
     get:
       operationId: getStatistics
       summary: Получить агрегированную статистику дашборда
@@ -498,6 +657,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   /tasks/pending:
+
     get:
       operationId: listPendingTasks
       summary: Получить незавершённые задачи текущего пользователя
@@ -546,27 +706,155 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
-  /job-categories:
+  /skills:
+
     get:
-      operationId: listJobCategories
-      summary: Получить все списки (категории) пользователя
-      tags: [Job Categories]
+      operationId: listSkills
+      summary: Получить весь справочник навыков пользователя
+      description: |
+        Возвращает весь справочник без пагинации и ограничения в 20 элементов, со счётчиком неудалённых вакансий
+        jobs_count. Поиск по подстроке названия не учитывает регистр и трактует % и _ буквально. Чужие навыки не
+        возвращаются. Неизвестный sort, ключ filter или недопустимое значение возвращает 422 с source.parameter.
+      tags: [Skills]
+      parameters:
+        - name: filter[search]
+          in: query
+          description: Подстрока в названии навыка без учёта регистра; % и _ трактуются буквально.
+          schema:
+            type: string
+            maxLength: 255
+        - name: sort
+          in: query
+          description: Сортировка по названию навыка.
+          schema:
+            type: string
+            enum: [title, -title]
+            default: title
       responses:
         '200':
-          description: Список категорий
+          description: Полный справочник навыков с числом вакансий.
           content:
             application/vnd.api+json:
               schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/JobCategoryResource'
+                $ref: '#/components/schemas/SkillListResponse'
+              example:
+                data:
+                  - type: skills
+                    id: '1'
+                    attributes:
+                      title: PHP
+                      jobs_count: 45
+                  - type: skills
+                    id: '2'
+                    attributes:
+                      title: Laravel
+                      jobs_count: 32
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    post:
+      operationId: createSkill
+      summary: Создать навык или вернуть существующий
+      description: |
+        Навыки принадлежат текущему пользователю. Пробелы по краям названия удаляются. Название, отличающееся
+        только регистром или пробелами по краям от существующего навыка пользователя, возвращает этот ресурс с
+        200. Новый навык возвращается с 201 и jobs_count=0. Уникальный индекс по пользователю и нормализованному
+        названию предотвращает дубли при параллельных запросах.
+      tags: [Skills]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreSkillRequest'
+            examples:
+              title:
+                summary: Создать навык Laravel
+                value:
+                  title: Laravel
+      responses:
+        '200':
+          description: Существующий навык пользователя.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/SingleSkillResponse'
+              example:
+                data:
+                  type: skills
+                  id: '2'
+                  attributes:
+                    title: Laravel
+                    jobs_count: 32
+        '201':
+          description: Новый навык создан.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/SingleSkillResponse'
+              example:
+                data:
+                  type: skills
+                  id: '3'
+                  attributes:
+                    title: Laravel
+                    jobs_count: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /job-statuses:
+
+    get:
+      operationId: listJobStatuses
+      summary: Получить все статусы вакансий пользователя
+      description: |
+        Все статусы пользователя, включая статусы без вакансий, упорядочены по order_column. Атрибуты: title,
+        description, color, order_column и jobs_count (число неудалённых вакансий пользователя). Необязательный
+        filter[job_category_id] ограничивает только счётчики этой категорией; список всегда содержит все
+        статусы.
+      tags: [Job Statuses]
+      parameters:
+        - name: filter[job_category_id]
+          in: query
+          description: ID категории для подсчёта вакансий; не ограничивает список статусов.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Все статусы с числом вакансий.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/JobStatusListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /job-categories:
+
+    get:
+      operationId: listJobCategories
+      summary: Получить все списки (категории) пользователя
+      description: 'Все категории пользователя со счётчиком jobs_count: числом его неудалённых вакансий в каждой категории.'
+      tags: [Job Categories]
+      responses:
+        '200':
+          description: Список категорий с числом вакансий.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/JobCategoryListResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
   /job-categories/{jobCategoryId}:
+
     get:
       operationId: showJobCategory
       summary: Получить категорию по ID
@@ -591,11 +879,17 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /job-categories/{jobCategoryId}/jobs:
+
     get:
       operationId: listCategoryJobs
       summary: Получить вакансии из категории
+      description: |
+        Те же фильтры, сортировка, пагинация и include, что у GET /jobs. filter[job_category_id] игнорируется:
+        используется категория из URL. Чужая категория возвращает 403, отсутствующая — 404.
       tags: [Job Categories]
       parameters:
         - name: jobCategoryId
@@ -606,41 +900,39 @@ paths:
         - $ref: '#/components/parameters/Include'
         - $ref: '#/components/parameters/PageNumber'
         - $ref: '#/components/parameters/PageSize'
-        - name: filter[search]
-          in: query
-          schema:
-            type: string
-        - name: filter[status_id]
-          in: query
-          schema:
-            type: integer
-        - name: filter[is_favorite]
-          in: query
-          schema:
-            type: boolean
-        - name: filter[date_from]
-          in: query
-          schema:
-            type: string
-            format: date
-        - name: filter[date_to]
-          in: query
-          schema:
-            type: string
-            format: date
+        - $ref: '#/components/parameters/JobSort'
+        - $ref: '#/components/parameters/FilterSearch'
+        - $ref: '#/components/parameters/FilterTitle'
+        - $ref: '#/components/parameters/FilterCompanyName'
+        - $ref: '#/components/parameters/FilterLocationCity'
+        - $ref: '#/components/parameters/FilterStatusId'
+        - $ref: '#/components/parameters/FilterJobCategoryId'
+        - $ref: '#/components/parameters/FilterIsFavorite'
+        - $ref: '#/components/parameters/FilterDateFrom'
+        - $ref: '#/components/parameters/FilterDateTo'
+        - $ref: '#/components/parameters/FilterSkillId'
+        - $ref: '#/components/parameters/FilterSkillIds'
+        - $ref: '#/components/parameters/FilterSkillsMatch'
       responses:
         '200':
-          description: Пагинированный список вакансий категории
+          description: Пагинированный список вакансий категории.
           content:
             application/vnd.api+json:
               schema:
                 $ref: '#/components/schemas/PaginatedJobsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /jobs/{jobId}/analyze-company:
+
     post:
       operationId: analyzeCompany
       summary: Запустить ИИ-анализ компании (фоновый процесс)
@@ -657,6 +949,7 @@ paths:
           description: Нет доступа или нет Premium-подписки
 
   /jobs/{jobId}/find-contacts:
+
     post:
       operationId: findContacts
       summary: Запустить ИИ-поиск контактов (фоновый процесс)
@@ -675,6 +968,7 @@ paths:
   # --- Folders ---
 
   /folders:
+
     get:
       operationId: listFolders
       summary: Получить все папки пользователя
@@ -727,6 +1021,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /folders/{folderId}:
+
     get:
       operationId: showFolder
       summary: Показать папку
@@ -800,6 +1095,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /folders/{folderId}/lists:
+
     get:
       operationId: listFolderShoppingLists
       summary: Получить списки из папки
@@ -826,6 +1122,7 @@ paths:
   # --- Shopping Lists ---
 
   /lists:
+
     get:
       operationId: listShoppingLists
       summary: Получить все списки пользователя
@@ -880,6 +1177,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /lists/{listId}:
+
     get:
       operationId: showShoppingList
       summary: Показать список покупок
@@ -955,6 +1253,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /lists/{listId}/email:
+
     post:
       operationId: sendShoppingListEmail
       summary: Отправить список покупок по email
@@ -980,6 +1279,7 @@ paths:
   # --- Shopping Items ---
 
   /items:
+
     get:
       operationId: listShoppingItems
       summary: Получить все позиции пользователя
@@ -1022,6 +1322,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /items/{itemId}:
+
     get:
       operationId: showShoppingItem
       summary: Показать позицию
@@ -1095,6 +1396,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /lists/{listId}/items:
+
     get:
       operationId: listShoppingListItems
       summary: Получить позиции из списка
@@ -1133,6 +1435,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
 
   /lists/{listId}/items/undone:
+
     patch:
       operationId: uncrossAllItems
       summary: Снять все отметки (uncross) позиций в списке
@@ -1150,6 +1453,7 @@ paths:
   # --- Public ---
 
   /links/{uuid}:
+
     get:
       operationId: showPublicShoppingList
       summary: Публичный просмотр списка покупок по UUID
@@ -1181,6 +1485,7 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /public/jobs/{uuid}:
+
     get:
       operationId: showPublicJob
       summary: Публичный просмотр вакансии по UUID
@@ -1211,6 +1516,7 @@ paths:
     servers:
       - url: /
         description: Корень приложения
+
     get:
       operationId: healthCheck
       summary: Проверка работоспособности приложения
@@ -1271,8 +1577,12 @@ components:
       schema:
         type: string
       description: |
-        Связи для включения через запятую.
-        Допустимые значения: contacts, comments, documents, tasks, company-info
+        Связи через запятую: contacts, comments, documents, tasks, company-info, skills, status, category.
+        Неизвестное значение возвращает 400.
+        Список без include не содержит included. Любой непустой include в списке для обратной
+        совместимости дополнительно включает статус, категорию и навыки каждой вакансии.
+        GET /jobs/{jobId} и ответы на запись всегда включают статус, категорию и навыки.
+        included не содержит повторов с одинаковыми type и id; для пустого списка ресурсов поле отсутствует.
 
     PageNumber:
       name: page[number]
@@ -1285,13 +1595,150 @@ components:
     PageSize:
       name: page[size]
       in: query
+      description: Размер страницы; значения больше 100 ограничиваются до 100 без ошибки валидации.
       schema:
         type: integer
         minimum: 1
-        maximum: 100
         default: 15
 
+    FilterSearch:
+      name: filter[search]
+      in: query
+      description: Подстрока в title, company_name или location_city без учёта регистра.
+      schema:
+        type: string
+        maxLength: 255
+
+    FilterTitle:
+      name: filter[title]
+      in: query
+      description: Подстрока в title без учёта регистра.
+      schema:
+        type: string
+        maxLength: 255
+
+    FilterCompanyName:
+      name: filter[company_name]
+      in: query
+      description: Подстрока в company_name без учёта регистра.
+      schema:
+        type: string
+        maxLength: 255
+
+    FilterLocationCity:
+      name: filter[location_city]
+      in: query
+      description: Подстрока в location_city без учёта регистра.
+      schema:
+        type: string
+        maxLength: 255
+
+    FilterStatusId:
+      name: filter[status_id]
+      in: query
+      description: ID статуса вакансии.
+      schema:
+        type: integer
+        minimum: 1
+
+    FilterJobCategoryId:
+      name: filter[job_category_id]
+      in: query
+      description: |
+        ID категории вакансии. На /job-categories/{jobCategoryId}/jobs значение игнорируется:
+        используется категория из URL.
+      schema:
+        type: integer
+        minimum: 1
+
+    FilterIsFavorite:
+      name: filter[is_favorite]
+      in: query
+      description: Отбор по признаку избранного.
+      schema:
+        type: string
+        enum: ['1', '0', 'true', 'false']
+
+    FilterDateFrom:
+      name: filter[date_from]
+      in: query
+      description: Нижняя граница даты created_at включительно, в формате ГГГГ-ММ-ДД.
+      schema:
+        type: string
+        format: date
+
+    FilterDateTo:
+      name: filter[date_to]
+      in: query
+      description: Верхняя граница даты created_at включительно, в формате ГГГГ-ММ-ДД.
+      schema:
+        type: string
+        format: date
+
+    FilterSkillId:
+      name: filter[skill_id]
+      in: query
+      description: |
+        ID навыка: вакансия должна иметь этот навык. Это отдельный фильтр: он объединяется с filter[skill_ids]
+        и остальными фильтрами через AND, на него не влияет filter[skills_match].
+      schema:
+        type: integer
+        minimum: 1
+
+    FilterSkillIds:
+      name: filter[skill_ids][]
+      in: query
+      description: |
+        ID навыков (не более 100). Допускаются повторяемые filter[skill_ids][]=1&filter[skill_ids][]=2
+        и строка через запятую filter[skill_ids]=1,2. Режим совпадения задаёт filter[skills_match].
+        С filter[skill_id] объединяется через AND.
+      style: form
+      explode: true
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: integer
+          minimum: 1
+
+    FilterSkillsMatch:
+      name: filter[skills_match]
+      in: query
+      description: |
+        Режим для filter[skill_ids]: any — есть хотя бы один из указанных навыков; all — есть каждый из них.
+      schema:
+        type: string
+        enum: [any, all]
+        default: any
+
+    JobSort:
+      name: sort
+      in: query
+      description: |
+        Поле сортировки; префикс «-» задаёт убывание.
+        status использует пользовательский порядок job_statuses.order_column, а не ID или алфавит;
+        внутри одного статуса вакансии упорядочены по updated_at DESC.
+        Пустые salary и location_city всегда идут последними при обоих направлениях сортировки.
+        Последний критерий — ID вакансии, что обеспечивает стабильную пагинацию.
+      schema:
+        type: string
+        enum: [status, -status, title, -title, company_name, -company_name, location_city, -location_city, salary, -salary, created_at, -created_at, updated_at, -updated_at]
+        default: -updated_at
+
   responses:
+    BadRequest:
+      description: Недопустимые связи в include.
+      content:
+        application/vnd.api+json:
+          schema:
+            type: object
+            required: [message]
+            properties:
+              message:
+                type: string
+          example:
+            message: 'Недопустимые include: secrets. Допустимые значения: contacts, comments, documents, tasks, company-info, skills, status, category'
+
     Unauthorized:
       description: Не авторизован
       content:
@@ -1324,41 +1771,79 @@ components:
                 type: string
 
     ValidationError:
-      description: Ошибка валидации (JSON:API формат)
+      description: |
+        Ошибка валидации в формате JSON:API. Для тела запроса source.pointer содержит путь
+        /data/attributes/title или /data/attributes/skills.1 для вложенного элемента.
+        Для GET source.parameter содержит имя query-параметра в скобочной нотации:
+        sort, filter, filter[status_id], filter[skill_ids][0], page[number].
       content:
         application/vnd.api+json:
           schema:
             type: object
+            required: [errors]
             properties:
               errors:
                 type: array
                 items:
                   type: object
+                  required: [status, title, detail, source]
                   properties:
                     status:
                       type: string
-                      example: '422'
+                      const: '422'
                     title:
                       type: string
-                      example: Validation Error
+                      const: Ошибка валидации
                     detail:
                       type: string
-                      example: The title field is required.
                     source:
-                      type: object
-                      properties:
-                        pointer:
-                          type: string
-                          example: /data/attributes/title
+                      oneOf:
+                        - type: object
+                          required: [pointer]
+                          additionalProperties: false
+                          properties:
+                            pointer:
+                              type: string
+                              example: /data/attributes/title
+                        - type: object
+                          required: [parameter]
+                          additionalProperties: false
+                          properties:
+                            parameter:
+                              type: string
+                              example: filter[skill_ids][0]
+          examples:
+            body:
+              summary: Создание вакансии без title
+              value:
+                errors:
+                  - status: '422'
+                    title: Ошибка валидации
+                    detail: Поле title обязательно.
+                    source:
+                      pointer: /data/attributes/title
+            query:
+              summary: Недопустимая сортировка — sort=description
+              value:
+                errors:
+                  - status: '422'
+                    title: Ошибка валидации
+                    detail: 'Допустимые значения sort: status, title, company_name, location_city, salary, created_at, updated_at, -status, -title, -company_name, -location_city, -salary, -created_at, -updated_at.'
+                    source:
+                      parameter: sort
+
+    # --- Resource Objects ---
 
   schemas:
     # --- Resource Objects ---
 
     UserResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: users
           example: users
         id:
           type: string
@@ -1374,98 +1859,174 @@ components:
             is_premium:
               type: boolean
             about_me:
-              type: string
-              nullable: true
+              type: [string, 'null']
             created_at:
               type: string
               format: date-time
 
     JobResource:
       type: object
+      required: [type, id, attributes, relationships]
+      description: Атрибуты одинаковы в списке, детальном просмотре и ответах на запись.
       properties:
         type:
           type: string
+          const: jobs
           example: jobs
         id:
           type: string
           example: '42'
         attributes:
           type: object
+          required: [uuid, title, company_name, description, job_url, resume_version_url, location_city, salary, is_favorite, created_at, updated_at]
           properties:
             uuid:
-              type: string
+              type: [string, 'null']
               format: uuid
-              nullable: true
             title:
               type: string
             company_name:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             job_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
+            resume_version_url:
+              type: [string, 'null']
             location_city:
-              type: string
-              nullable: true
+              type: [string, 'null']
             salary:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
             is_favorite:
               type: boolean
             created_at:
               type: string
               format: date-time
+            updated_at:
+              type: string
+              format: date-time
         relationships:
           type: object
+          required: [status, category, skills]
           properties:
             status:
-              $ref: '#/components/schemas/RelationshipLinkage'
+              type: object
+              required: [data]
+              properties:
+                data:
+                  allOf:
+                    - $ref: '#/components/schemas/ResourceIdentifier'
+                    - type: object
+                      properties:
+                        type:
+                          type: string
+                          const: job-statuses
             category:
-              $ref: '#/components/schemas/RelationshipLinkage'
+              type: object
+              required: [data]
+              properties:
+                data:
+                  allOf:
+                    - $ref: '#/components/schemas/ResourceIdentifier'
+                    - type: object
+                      properties:
+                        type:
+                          type: string
+                          const: job-categories
             skills:
               type: object
+              required: [data]
+              description: Связь есть всегда; при отсутствии навыков data — пустой массив.
               properties:
                 data:
                   type: array
                   items:
-                    $ref: '#/components/schemas/ResourceIdentifier'
+                    allOf:
+                      - $ref: '#/components/schemas/ResourceIdentifier'
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: skills
             contacts:
               type: object
+              description: Присутствует только при include=contacts.
               properties:
                 data:
                   type: array
                   items:
-                    $ref: '#/components/schemas/ResourceIdentifier'
+                    allOf:
+                      - $ref: '#/components/schemas/ResourceIdentifier'
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: contacts
             comments:
               type: object
+              description: Присутствует только при include=comments.
               properties:
                 data:
                   type: array
                   items:
-                    $ref: '#/components/schemas/ResourceIdentifier'
+                    allOf:
+                      - $ref: '#/components/schemas/ResourceIdentifier'
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: comments
             documents:
               type: object
+              description: Присутствует только при include=documents.
               properties:
                 data:
                   type: array
                   items:
-                    $ref: '#/components/schemas/ResourceIdentifier'
+                    allOf:
+                      - $ref: '#/components/schemas/ResourceIdentifier'
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: documents
             tasks:
               type: object
+              description: Присутствует только при include=tasks.
               properties:
                 data:
                   type: array
                   items:
-                    $ref: '#/components/schemas/ResourceIdentifier'
+                    allOf:
+                      - $ref: '#/components/schemas/ResourceIdentifier'
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: tasks
+            company-info:
+              type: object
+              description: Присутствует только при include=company-info; data — null, если компания не найдена.
+              properties:
+                data:
+                  oneOf:
+                    - allOf:
+                        - $ref: '#/components/schemas/ResourceIdentifier'
+                        - type: object
+                          properties:
+                            type:
+                              type: string
+                              const: company-infos
+                    - type: 'null'
 
     JobStatusResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: job-statuses
           example: job-statuses
         id:
           type: string
@@ -1475,19 +2036,24 @@ components:
             title:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             color:
               type: string
-              description: Цвет статуса (enum)
+              description: Цвет статуса.
+              enum: [gray, blue, green, red, amber, purple, pink, cyan, indigo, teal, orange, lime, rose, sky, violet]
             order_column:
               type: integer
+            jobs_count:
+              type: integer
+              description: Число неудалённых вакансий пользователя. Есть в GET /job-statuses, отсутствует в included; filter[job_category_id] ограничивает только счётчик.
 
     JobCategoryResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: job-categories
           example: job-categories
         id:
           type: string
@@ -1497,21 +2063,26 @@ components:
             title:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             currency:
               type: string
-              description: Код валюты (enum)
+              enum: [rub, usd, eur]
+              description: Код валюты
             currency_symbol:
               type: string
             order_column:
               type: integer
+            jobs_count:
+              type: integer
+              description: Число неудалённых вакансий пользователя в категории. Есть в GET /job-categories, отсутствует в остальных ответах.
 
     CommentResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: comments
           example: comments
         id:
           type: string
@@ -1530,9 +2101,11 @@ components:
 
     DocumentResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: documents
           example: documents
         id:
           type: string
@@ -1542,29 +2115,23 @@ components:
             title:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             category:
               type: string
               description: Категория документа (resume, cover_letter, portfolio, etc.)
             category_label:
               type: string
             file_path:
-              type: string
-              nullable: true
+              type: [string, 'null']
             original_filename:
-              type: string
-              nullable: true
+              type: [string, 'null']
             mime_type:
-              type: string
-              nullable: true
+              type: [string, 'null']
             file_size:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
             external_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
             author_name:
               type: string
             created_at:
@@ -1573,9 +2140,11 @@ components:
 
     ContactResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: contacts
           example: contacts
         id:
           type: string
@@ -1587,42 +2156,36 @@ components:
             last_name:
               type: string
             position:
-              type: string
-              nullable: true
+              type: [string, 'null']
             city:
-              type: string
-              nullable: true
+              type: [string, 'null']
             email:
-              type: string
+              type: [string, 'null']
               format: email
-              nullable: true
             phone:
-              type: string
-              nullable: true
+              type: [string, 'null']
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             linkedin_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
             facebook_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
             whatsapp_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
             created_at:
               type: string
               format: date-time
 
     TaskResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: tasks
           example: tasks
         id:
           type: string
@@ -1634,26 +2197,25 @@ components:
             user_id:
               type: integer
             external_id:
-              type: string
-              nullable: true
+              type: [string, 'null']
             deadline:
-              type: string
+              type: [string, 'null']
               format: date-time
-              nullable: true
             completed_at:
-              type: string
+              type: [string, 'null']
               format: date-time
-              nullable: true
             created_at:
               type: string
               format: date-time
 
     CompanyInfoResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
-          example: company-info
+          const: company-infos
+          example: company-infos
         id:
           type: string
         attributes:
@@ -1662,18 +2224,18 @@ components:
             name:
               type: string
             city:
-              type: string
-              nullable: true
+              type: [string, 'null']
             info:
-              type: object
-              nullable: true
+              type: [object, 'null']
               description: Детальная информация о компании от ИИ
 
     SkillResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: skills
           example: skills
         id:
           type: string
@@ -1682,12 +2244,17 @@ components:
           properties:
             title:
               type: string
+            jobs_count:
+              type: integer
+              description: Число неудалённых вакансий пользователя с этим навыком. Есть в ответах /skills, отсутствует в included вакансии.
 
     JobPublicResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: jobs
           example: jobs
         id:
           type: string
@@ -1699,21 +2266,16 @@ components:
             company_name:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             location_city:
-              type: string
-              nullable: true
+              type: [string, 'null']
             salary:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
             job_url:
-              type: string
+              type: [string, 'null']
               format: uri
-              nullable: true
             currency_symbol:
-              type: string
-              nullable: true
+              type: [string, 'null']
             created_at:
               type: string
               format: date-time
@@ -1736,19 +2298,19 @@ components:
                   last_name:
                     type: string
                   position:
-                    type: string
-                    nullable: true
+                    type: [string, 'null']
             company_info:
-              type: object
-              nullable: true
+              type: [object, 'null']
 
     # --- Shopping Resources ---
 
     FolderResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: folders
           example: folders
         id:
           type: string
@@ -1759,8 +2321,7 @@ components:
             name:
               type: string
             icon:
-              type: string
-              nullable: true
+              type: [string, 'null']
             order_column:
               type: integer
             created_at:
@@ -1783,9 +2344,11 @@ components:
 
     ShoppingListResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: lists
           example: lists
         id:
           type: string
@@ -1796,15 +2359,12 @@ components:
             name:
               type: string
             icon:
-              type: string
-              nullable: true
+              type: [string, 'null']
             folder_id:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
             link:
-              type: string
+              type: [string, 'null']
               format: uuid
-              nullable: true
               description: UUID для публичного доступа
             is_public:
               type: boolean
@@ -1833,9 +2393,11 @@ components:
 
     ShoppingItemResource:
       type: object
+      required: [type]
       properties:
         type:
           type: string
+          const: items
           example: items
         id:
           type: string
@@ -1846,23 +2408,19 @@ components:
             name:
               type: string
             description:
-              type: string
-              nullable: true
+              type: [string, 'null']
             quantity:
               type: integer
             quantity_type:
-              type: string
-              nullable: true
+              type: [string, 'null']
             price:
-              type: integer
-              nullable: true
+              type: [integer, 'null']
             is_starred:
               type: boolean
             is_done:
               type: boolean
             file:
-              type: string
-              nullable: true
+              type: [string, 'null']
             shopping_list_id:
               type: integer
             order_column:
@@ -1954,11 +2512,9 @@ components:
         description:
           type: string
         event:
-          type: string
-          nullable: true
+          type: [string, 'null']
         causer_name:
-          type: string
-          nullable: true
+          type: [string, 'null']
         properties:
           type: object
         changes:
@@ -1981,9 +2537,8 @@ components:
         title:
           type: string
         deadline:
-          type: string
+          type: [string, 'null']
           format: date-time
-          nullable: true
         job_id:
           type: integer
         job_title:
@@ -2063,20 +2618,21 @@ components:
         current_page:
           type: integer
         from:
-          type: integer
-          nullable: true
+          type: [integer, 'null']
         last_page:
           type: integer
         per_page:
           type: integer
         to:
-          type: integer
-          nullable: true
+          type: [integer, 'null']
         total:
           type: integer
 
     PaginationLinks:
       type: object
+      description: |
+        Ссылки сохраняют все query-параметры запроса (фильтры, sort, include)
+        и задают page[number] и page[size]. На границах prev и next равны null.
       properties:
         first:
           type: string
@@ -2085,13 +2641,12 @@ components:
           type: string
           format: uri
         prev:
-          type: string
+          type: [string, 'null']
           format: uri
-          nullable: true
         next:
-          type: string
+          type: [string, 'null']
           format: uri
-          nullable: true
+          example: https://easylist.sergeyem.ru/api/v1/jobs?filter%5Btitle%5D=PHP&sort=-title&include=skills&page%5Bnumber%5D=3&page%5Bsize%5D=2
 
     PaginatedJobsResponse:
       type: object
@@ -2102,7 +2657,7 @@ components:
             $ref: '#/components/schemas/JobResource'
         included:
           type: array
-          description: Включённые связанные ресурсы (при использовании ?include=)
+          description: Связанные ресурсы без повторов по type и id; отсутствует без include и при пустом списке ресурсов.
           items:
             oneOf:
               - $ref: '#/components/schemas/JobStatusResource'
@@ -2125,6 +2680,7 @@ components:
           $ref: '#/components/schemas/JobResource'
         included:
           type: array
+          description: Всегда содержит статус, категорию и навыки; дополнительные связи — по include, без повторов по type и id.
           items:
             oneOf:
               - $ref: '#/components/schemas/JobStatusResource'
@@ -2141,74 +2697,171 @@ components:
     StoreJobRequest:
       type: object
       required: [title, company_name, job_status_id, job_category_id]
+      description: |
+        Плоский JSON (application/json). Обязательные основные поля не могут быть пустыми.
+        Навыки необязательны и передаются либо через skill_ids, либо через skills.
+        Создание вакансии, новых навыков и связей выполняется в одной транзакции:
+        при ошибке не остаётся ни вакансии, ни новых навыков, ни связей.
+
+        Передача обоих полей skills и skill_ids возвращает 422 по полю skills:
+        «Передайте навыки либо названиями в skills, либо идентификаторами в skill_ids, но не обоими полями сразу.».
+        Чужие ссылки возвращают 422: «Статус не найден среди статусов пользователя.»,
+        «Категория не найдена среди категорий пользователя.», «Навык не найден среди навыков пользователя.».
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 255
         company_name:
           type: string
+          minLength: 1
           maxLength: 255
         job_status_id:
           type: integer
+          description: ID статуса текущего пользователя.
         job_category_id:
           type: integer
+          description: ID категории текущего пользователя.
         description:
-          type: string
-          nullable: true
+          type: [string, 'null']
         job_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 255
-          nullable: true
-        salary:
-          type: integer
-          minimum: 0
-          nullable: true
-        location_city:
-          type: string
+        resume_version_url:
+          type: [string, 'null']
           maxLength: 255
-          nullable: true
+        salary:
+          type: [integer, 'null']
+          minimum: 0
+        location_city:
+          type: [string, 'null']
+          maxLength: 255
+        is_favorite:
+          type: boolean
+          default: false
+          description: При создании по умолчанию false; при обновлении отсутствие поля не меняет значение.
         skill_ids:
-          type: array
+          type: [array, 'null']
+          maxItems: 100
+          description: ID навыков текущего пользователя; нельзя передавать вместе со skills.
           items:
             type: integer
-          nullable: true
+        skills:
+          type: [array, 'null']
+          maxItems: 100
+          description: |
+            Названия после удаления пробелов по краям. Навыки пользователя ищутся без учёта регистра,
+            отсутствующие создаются, повторы объединяются. Нельзя передавать вместе с skill_ids.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
 
     UpdateJobRequest:
       type: object
-      required: [title, company_name, job_status_id, job_category_id]
+      description: |
+        Плоский JSON (application/json). PUT требует title, company_name, job_status_id, job_category_id
+        для полного обновления основных полей. PATCH меняет только переданные поля;
+        переданные основные поля не могут быть пустыми.
+        Непереданные необязательные поля остаются без изменений в обоих случаях.
+        Если ни skills, ни skill_ids не переданы, набор навыков не меняется;
+        [] или null очищает все навыки, непустой массив полностью заменяет набор.
+
+        Передача обоих полей skills и skill_ids возвращает 422 по полю skills:
+        «Передайте навыки либо названиями в skills, либо идентификаторами в skill_ids, но не обоими полями сразу.».
+        Чужие ссылки возвращают 422: «Статус не найден среди статусов пользователя.»,
+        «Категория не найдена среди категорий пользователя.», «Навык не найден среди навыков пользователя.».
       properties:
         title:
           type: string
+          minLength: 1
           maxLength: 255
         company_name:
           type: string
+          minLength: 1
           maxLength: 255
         job_status_id:
           type: integer
+          description: ID статуса текущего пользователя.
         job_category_id:
           type: integer
+          description: ID категории текущего пользователя.
         description:
-          type: string
-          nullable: true
+          type: [string, 'null']
         job_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 255
-          nullable: true
-        salary:
-          type: integer
-          minimum: 0
-          nullable: true
-        location_city:
-          type: string
+        resume_version_url:
+          type: [string, 'null']
           maxLength: 255
-          nullable: true
+        salary:
+          type: [integer, 'null']
+          minimum: 0
+        location_city:
+          type: [string, 'null']
+          maxLength: 255
+        is_favorite:
+          type: boolean
+          default: false
+          description: При создании по умолчанию false; при обновлении отсутствие поля не меняет значение.
         skill_ids:
-          type: array
+          type: [array, 'null']
+          maxItems: 100
+          description: ID навыков текущего пользователя; нельзя передавать вместе со skills.
           items:
             type: integer
-          nullable: true
+        skills:
+          type: [array, 'null']
+          maxItems: 100
+          description: |
+            Названия после удаления пробелов по краям. Навыки пользователя ищутся без учёта регистра,
+            отсутствующие создаются, повторы объединяются. Нельзя передавать вместе с skill_ids.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+
+    SkillListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillResource'
+
+    SingleSkillResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SkillResource'
+
+    JobStatusListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobStatusResource'
+
+    JobCategoryListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobCategoryResource'
+
+    StoreSkillRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Название навыка; длина проверяется после удаления пробелов по краям.
 
     StoreContactRequest:
       type: object
@@ -2221,41 +2874,33 @@ components:
           type: string
           maxLength: 255
         position:
-          type: string
+          type: [string, 'null']
           maxLength: 255
-          nullable: true
         city:
-          type: string
+          type: [string, 'null']
           maxLength: 255
-          nullable: true
         email:
-          type: string
+          type: [string, 'null']
           format: email
           maxLength: 255
-          nullable: true
         phone:
-          type: string
+          type: [string, 'null']
           maxLength: 255
-          nullable: true
         description:
-          type: string
+          type: [string, 'null']
           maxLength: 5000
-          nullable: true
         linkedin_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 500
-          nullable: true
         facebook_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 500
-          nullable: true
         whatsapp_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 500
-          nullable: true
 
     StoreDocumentRequest:
       type: object
@@ -2265,9 +2910,8 @@ components:
           type: string
           maxLength: 255
         description:
-          type: string
+          type: [string, 'null']
           maxLength: 1000
-          nullable: true
         category:
           type: string
           description: Категория документа (resume, cover_letter, portfolio, etc.)
@@ -2276,10 +2920,9 @@ components:
           format: binary
           description: Файл (макс. 10 МБ, форматы jpg, jpeg, png, gif, pdf, doc, docx)
         external_url:
-          type: string
+          type: [string, 'null']
           format: uri
           maxLength: 500
-          nullable: true
           description: Внешняя ссылка (обязателен file или external_url)
 
     # --- Shopping Request Bodies ---
@@ -2304,9 +2947,8 @@ components:
                   type: string
                   maxLength: 255
                 icon:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
 
     UpdateFolderRequest:
       type: object
@@ -2329,9 +2971,8 @@ components:
                   type: string
                   maxLength: 255
                 icon:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
                 order_column:
                   type: integer
                   minimum: 0
@@ -2359,12 +3000,10 @@ components:
                   type: string
                   maxLength: 255
                 icon:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
                 is_public:
-                  type: boolean
-                  nullable: true
+                  type: [boolean, 'null']
 
     UpdateShoppingListRequest:
       type: object
@@ -2387,9 +3026,8 @@ components:
                   type: string
                   maxLength: 255
                 icon:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
                 folder_id:
                   type: integer
                   description: ID папки (должна принадлежать пользователю)
@@ -2422,30 +3060,23 @@ components:
                   type: string
                   maxLength: 255
                 description:
-                  type: string
-                  nullable: true
+                  type: [string, 'null']
                 quantity:
-                  type: integer
+                  type: [integer, 'null']
                   minimum: 1
-                  nullable: true
                 quantity_type:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 50
-                  nullable: true
                 price:
-                  type: integer
+                  type: [integer, 'null']
                   minimum: 0
-                  nullable: true
                 is_starred:
-                  type: boolean
-                  nullable: true
+                  type: [boolean, 'null']
                 is_done:
-                  type: boolean
-                  nullable: true
+                  type: [boolean, 'null']
                 file:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
 
     UpdateShoppingItemRequest:
       type: object
@@ -2468,27 +3099,23 @@ components:
                   type: string
                   maxLength: 255
                 description:
-                  type: string
-                  nullable: true
+                  type: [string, 'null']
                 quantity:
                   type: integer
                   minimum: 1
                 quantity_type:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 50
-                  nullable: true
                 price:
-                  type: integer
+                  type: [integer, 'null']
                   minimum: 0
-                  nullable: true
                 is_starred:
                   type: boolean
                 is_done:
                   type: boolean
                 file:
-                  type: string
+                  type: [string, 'null']
                   maxLength: 255
-                  nullable: true
                 order_column:
                   type: integer
                   minimum: 0

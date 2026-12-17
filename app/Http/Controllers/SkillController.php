@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Skill\FindOrCreateSkillAction;
 use App\Data\SkillData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ final class SkillController extends Controller
     /**
      * Создать новый навык для пользователя.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, FindOrCreateSkillAction $findOrCreateSkill): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -43,7 +44,7 @@ final class SkillController extends Controller
             'title' => ['required', 'string', 'max:50'],
         ]);
 
-        $skill = $user->skills()->firstOrCreate(['title' => $data['title']]);
+        $skill = $findOrCreateSkill->execute($user, $data['title']);
 
         return response()->json(SkillData::from($skill), 201);
     }

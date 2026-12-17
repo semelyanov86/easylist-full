@@ -29,28 +29,6 @@ final readonly class GetUserJobsQuery
     }
 
     /**
-     * Пагинированные модели с дополнительным eager loading (для API с include).
-     *
-     * @param  list<string>  $with
-     * @return LengthAwarePaginator<int, Job>
-     */
-    public function executeWithModels(
-        User $user,
-        JobIndexFiltersData $filters,
-        array $with = [],
-        int $perPage = 15,
-    ): LengthAwarePaginator {
-        $query = $this->buildQuery($user, $filters);
-
-        if ($with !== []) {
-            $query->with($with);
-        }
-
-        /** @var LengthAwarePaginator<int, Job> */
-        return $query->paginate($perPage);
-    }
-
-    /**
      * @return HasMany<Job, User>
      */
     private function buildQuery(User $user, JobIndexFiltersData $filters): HasMany

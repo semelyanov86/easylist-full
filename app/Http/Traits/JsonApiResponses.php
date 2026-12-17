@@ -7,6 +7,7 @@ namespace App\Http\Traits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 
 /**
  * Трейт для формирования ответов в формате JSON:API.
@@ -53,7 +54,7 @@ trait JsonApiResponses
         $response = ['data' => $data];
 
         if ($included !== []) {
-            $response['included'] = $included;
+            $response['included'] = $this->uniqueIncluded($included);
         }
 
         return response()
@@ -72,7 +73,7 @@ trait JsonApiResponses
         $response = ['data' => $data];
 
         if ($included !== []) {
-            $response['included'] = $included;
+            $response['included'] = $this->uniqueIncluded($included);
         }
 
         return response()
@@ -83,11 +84,17 @@ trait JsonApiResponses
     /**
      * Ответ с пагинированным списком ресурсов.
      *
+     * Ссылки пагинации сохраняют все query-параметры запроса (фильтры, сортировку, include)
+     * и задают страницу через page[number] и page[size].
+     *
+     * @template TValue
+     *
+     * @param  LengthAwarePaginator<int, TValue>  $paginator
      * @param  list<array<string, mixed>>  $data
      * @param  list<array<string, mixed>>  $included
-     * @phpstan-param  LengthAwarePaginator<int, mixed>  $paginator
      */
     protected function jsonApiPaginated(
+        Request $request,
         LengthAwarePaginator $paginator,
         array $data,
         array $included = [],
@@ -95,7 +102,7 @@ trait JsonApiResponses
         $response = ['data' => $data];
 
         if ($included !== []) {
-            $response['included'] = $included;
+            $response['included'] = $this->uniqueIncluded($included);
         }
 
         $response['meta'] = [
@@ -107,11 +114,14 @@ trait JsonApiResponses
             'total' => $paginator->total(),
         ];
 
+        $currentPage = $paginator->currentPage();
+        $pageSize = $paginator->perPage();
+
         $response['links'] = [
-            'first' => $paginator->url(1),
-            'last' => $paginator->url($paginator->lastPage()),
-            'prev' => $paginator->previousPageUrl(),
-            'next' => $paginator->nextPageUrl(),
+            'first' => $this->jsonApiPageUrl($request, 1, $pageSize),
+            'last' => $this->jsonApiPageUrl($request, $paginator->lastPage(), $pageSize),
+            'prev' => $currentPage > 1 ? $this->jsonApiPageUrl($request, $currentPage - 1, $pageSize) : null,
+            'next' => $paginator->hasMorePages() ? $this->jsonApiPageUrl($request, $currentPage + 1, $pageSize) : null,
         ];
 
         return response()
@@ -142,25 +152,33 @@ trait JsonApiResponses
     }
 
     /**
-     * Получить размер страницы из запроса JSON:API.
+     * URL страницы списка: исходные query-параметры с заменённым page[number] и page[size].
      */
-    protected function getPageSize(Request $request, int $default = 15, int $max = 100): int
+    private function jsonApiPageUrl(Request $request, int $pageNumber, int $pageSize): string
     {
-        /** @var string|int $raw */
-        $raw = $request->input('page.size', $default);
-        $size = (int) $raw;
+        $query = $request->query->all();
+        $query['page'] = ['number' => $pageNumber, 'size' => $pageSize];
 
-        return min(max($size, 1), $max);
+        return $request->url() . '?' . Arr::query($query);
     }
 
     /**
-     * Получить номер страницы из запроса JSON:API.
+     * Убрать повторяющиеся included-ресурсы (по type и id), сохранив порядок первого появления.
+     *
+     * @param  list<array<string, mixed>>  $included
+     * @return list<array<string, mixed>>
      */
-    protected function getPageNumber(Request $request): int
+    private function uniqueIncluded(array $included): array
     {
-        /** @var string|int $raw */
-        $raw = $request->input('page.number', 1);
+        $unique = [];
 
-        return max((int) $raw, 1);
+        foreach ($included as $resource) {
+            $type = $resource['type'] ?? '';
+            $id = $resource['id'] ?? '';
+            $key = (is_string($type) ? $type : '') . ':' . (is_scalar($id) ? (string) $id : '');
+            $unique[$key] ??= $resource;
+        }
+
+        return array_values($unique);
     }
 }

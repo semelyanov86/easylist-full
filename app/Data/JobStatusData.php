@@ -6,14 +6,19 @@ namespace App\Data;
 
 use App\Enums\StatusColor;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class JobStatusData extends Data
 {
+    /**
+     * @param  int|Optional  $jobs_count  число вакансий, только если запрос его посчитал
+     */
     public function __construct(
         public readonly int $id,
         public readonly string $title,
         public readonly ?string $description,
         public readonly StatusColor $color,
         public readonly int $order_column,
+        public readonly int|Optional $jobs_count = new Optional(),
     ) {}
 }

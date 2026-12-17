@@ -4,38 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Job\GetUserJobsQuery;
-use App\Actions\JobCategory\GetUserJobCategoriesAction;
+use App\Actions\Job\GetJobListPageQuery;
+use App\Actions\JobCategory\GetJobCategoriesWithJobCountsAction;
 use App\Data\JobCategoryData;
-use App\Data\JobIndexFiltersData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ListJobsRequest;
 use App\Http\Resources\Api\V1\JobCategoryResource;
-use App\Http\Traits\BuildsJobListJsonApi;
-use App\Http\Traits\JsonApiResponses;
-use App\Models\Job;
+use App\Http\Traits\RendersJobsJsonApi;
 use App\Models\JobCategory;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\Paginator;
-use App\Models\User;
 
 final class JobCategoryController extends Controller
 {
-    use BuildsJobListJsonApi;
-    use JsonApiResponses;
+    use RendersJobsJsonApi;
 
     /**
-     * Получить все списки (категории) пользователя.
+     * Получить все списки (категории) пользователя с числом вакансий.
      */
-    public function index(Request $request, GetUserJobCategoriesAction $action): JsonResponse
+    public function index(Request $request, GetJobCategoriesWithJobCountsAction $action): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $categories = $action->execute($user);
-
         /** @var list<array<string, mixed>> $data */
-        $data = $categories->map(
+        $data = $action->execute($user)->map(
             fn (JobCategoryData $category): array => new JobCategoryResource($category)->toArray($request),
         )->values()->all();
 
@@ -59,61 +53,18 @@ final class JobCategoryController extends Controller
     }
 
     /**
-     * Получить вакансии из списка с фильтрацией, пагинацией и include.
+     * Вакансии списка: те же фильтры, сортировка, пагинация и include, что у /jobs.
+     * Категория из URL заменяет filter[job_category_id].
      */
-    public function jobs(Request $request, JobCategory $jobCategory, GetUserJobsQuery $query): JsonResponse
+    public function jobs(ListJobsRequest $request, JobCategory $jobCategory, GetJobListPageQuery $getJobs): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         abort_if($jobCategory->user_id !== $user->id, 403);
 
-        $includes = $this->parseIncludes($request);
-        $this->validateIncludes($includes, ['contacts', 'comments', 'documents', 'tasks', 'company-info']);
+        $query = $request->toQueryData()->withCategoryScope($jobCategory->id);
 
-        $perPage = $this->getPageSize($request);
-
-        Paginator::currentPageResolver(fn (): int => $this->getPageNumber($request));
-
-        /** @var string|null $statusId */
-        $statusId = $request->input('filter.status_id');
-
-        /** @var string|null $isFavorite */
-        $isFavorite = $request->input('filter.is_favorite');
-
-        $filters = JobIndexFiltersData::from([
-            'search' => $request->input('filter.search'),
-            'status_id' => $statusId !== null ? (int) $statusId : null,
-            'date_from' => $request->input('filter.date_from'),
-            'date_to' => $request->input('filter.date_to'),
-            'job_category_id' => $jobCategory->id,
-            'is_favorite' => $isFavorite !== null ? (bool) $isFavorite : null,
-        ]);
-
-        if ($includes !== []) {
-            $eagerLoad = $this->resolveJobEagerLoad($includes);
-            $paginator = $query->executeWithModels($user, $filters, $eagerLoad, $perPage);
-
-            $data = [];
-            $included = [];
-            $seen = [];
-
-            /** @var Job $job */
-            foreach ($paginator->items() as $job) {
-                $data[] = $this->jobModelToJsonApi($job, $includes);
-                $this->collectJobIncluded($job, $includes, $request, $included, $seen);
-            }
-
-            return $this->jsonApiPaginated($paginator, $data, $included); // @phpstan-ignore argument.type
-        }
-
-        $paginator = $query->execute($user, $filters, $perPage);
-
-        $data = array_map(
-            $this->jobListItemToJsonApi(...),
-            array_values($paginator->items()),
-        );
-
-        return $this->jsonApiPaginated($paginator, $data); // @phpstan-ignore argument.type
+        return $this->jobListResponse($request, $getJobs->execute($user, $query), $query->includes);
     }
 }
