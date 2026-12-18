@@ -278,6 +278,37 @@ class JobApiTest extends TestCase
             ->assertJsonPath('data.relationships.status.data.id', (string) $newStatus->id);
     }
 
+    public function test_move_status_accepts_status_id_as_string(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $newStatus = JobStatus::factory()->for($this->user)->create();
+        $job = Job::factory()->for($this->user)->for($this->status, 'status')->for($this->category, 'category')->create();
+
+        $this->patchJson("/api/v1/jobs/{$job->id}/status", ['status_id' => (string) $newStatus->id])->assertOk();
+
+        $this->assertSame($newStatus->id, $job->refresh()->job_status_id);
+    }
+
+    /**
+     * Нестрогое правило integer пропустило бы true, а база превратила бы его в статус 1.
+     */
+    public function test_move_status_rejects_boolean_status_id(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        if (! JobStatus::query()->whereKey(1)->exists()) {
+            JobStatus::factory()->for($this->user)->create(['id' => 1]);
+        }
+
+        $current = JobStatus::factory()->for($this->user)->create();
+        $job = Job::factory()->for($this->user)->for($current, 'status')->for($this->category, 'category')->create();
+
+        $this->patchJson("/api/v1/jobs/{$job->id}/status", ['status_id' => true])->assertUnprocessable();
+
+        $this->assertSame($current->id, $job->refresh()->job_status_id);
+    }
+
     public function test_toggle_favorite(): void
     {
         Sanctum::actingAs($this->user);

@@ -58,13 +58,7 @@ final class JobCommentController extends Controller
 
         $comment = $action->execute($user, $job, $data);
 
-        $commentData = JobCommentData::from([
-            'id' => $comment->id,
-            'body' => $comment->body,
-            'author_name' => $user->name,
-            'user_id' => $user->id,
-            'created_at' => $comment->created_at?->toISOString() ?? '',
-        ]);
+        $commentData = JobCommentData::fromModel($comment->setRelation('user', $user));
 
         $resource = new JobCommentResource($commentData);
 

@@ -111,6 +111,15 @@ class ShoppingItemApiTest extends TestCase
         ]);
     }
 
+    public function test_store_without_quantity_uses_default_quantity(): void
+    {
+        Sanctum::actingAs($this->user);
+
+        $this->postJson('/api/v1/items', [
+            'data' => ['type' => 'items', 'attributes' => ['shopping_list_id' => $this->list->id, 'name' => 'Хлеб']],
+        ])->assertCreated()->assertJsonPath('data.attributes.quantity', 1);
+    }
+
     public function test_store_validates_required_fields(): void
     {
         Sanctum::actingAs($this->user);

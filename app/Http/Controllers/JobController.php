@@ -148,10 +148,7 @@ final class JobController extends Controller
 
         abort_if($job->user_id !== $user->id, 403);
 
-        /** @var int $statusId */
-        $statusId = $request->validated('status_id');
-
-        $action->execute($user, $job, $statusId);
+        $action->execute($user, $job, $request->statusId());
 
         return back();
     }

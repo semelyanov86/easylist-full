@@ -24,17 +24,6 @@ final class UserController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $data = UserData::from([
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'is_premium' => $user->is_premium,
-            'about_me' => $user->about_me,
-            'created_at' => $user->created_at?->toISOString() ?? '',
-        ]);
-
-        $resource = new UserResource($data);
-
-        return $this->jsonApiSingle($resource->toArray($request));
+        return $this->jsonApiSingle(new UserResource(UserData::fromModel($user))->toArray($request));
     }
 }
