@@ -13,6 +13,8 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
+use Laravel\Passport\AccessToken;
+use Laravel\Passport\Token;
 use Laravel\Sanctum\HasApiTokens;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -35,6 +37,15 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
     'remember_token',
     'ticktick_token',
 ])]
+/**
+ * Sanctum и Passport в одной модели: подключён только Sanctum-трейт HasApiTokens.
+ *
+ * Трейты HasApiTokens обоих пакетов несовместимы (свойство $accessToken, методы tokens(),
+ * createToken(), tokenCan(), withAccessToken()), а REST API и страница «API-токены»
+ * работают на Sanctum. Passport 13 не требует OAuthenticatable во время выполнения:
+ * его guard вызывает только withAccessToken(), который есть и у Sanctum-трейта.
+ * OAuth-токены Passport доступны через oauthAccessTokens() и currentOAuthToken().
+ */
 class User extends Authenticatable implements PasskeyUser
 {
     use HasApiTokens;
@@ -52,6 +63,29 @@ class User extends Authenticatable implements PasskeyUser
     protected $attributes = [
         'jobs_view_mode' => 'table',
     ];
+
+    /**
+     * OAuth-токены Passport (доступы MCP-клиентов).
+     *
+     * @return HasMany<Token, $this>
+     */
+    public function oauthAccessTokens(): HasMany
+    {
+        return $this->hasMany(Token::class, 'user_id');
+    }
+
+    /**
+     * OAuth-токен текущего запроса через guard api (Passport), если он есть.
+     *
+     * @return AccessToken<mixed>|null
+     */
+    public function currentOAuthToken(): ?AccessToken
+    {
+        /** @var object|null $token */
+        $token = $this->accessToken;
+
+        return $token instanceof AccessToken ? $token : null;
+    }
 
     /**
      * @return HasMany<JobStatus, $this>

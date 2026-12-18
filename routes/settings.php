@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Settings\ApiTokenController;
+use App\Http\Controllers\Settings\ConnectedAppController;
 use App\Http\Controllers\Settings\JobCategoryController;
 use App\Http\Controllers\Settings\JobsPreferenceController;
 use App\Http\Controllers\Settings\JobStatusController;
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('settings/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
     Route::post('settings/api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
     Route::delete('settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+
+    Route::get('settings/connected-apps', [ConnectedAppController::class, 'index'])->name('connected-apps.index');
+    Route::delete('settings/connected-apps/{clientId}', [ConnectedAppController::class, 'destroy'])->name('connected-apps.destroy');
 
     Route::get('settings/job-statuses', [JobStatusController::class, 'index'])->name('job-statuses.index');
     Route::post('settings/job-statuses', [JobStatusController::class, 'store'])->name('job-statuses.store');

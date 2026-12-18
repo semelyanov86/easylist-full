@@ -18,6 +18,7 @@ tasks:
       - "npm install"
       - "cp -n .env.example .env || true"
       - "php artisan key:generate"
+      - "test -f storage/oauth-private.key || php artisan passport:keys"
       - "php artisan migrate:fresh --seed"
       - "php artisan storage:link"
       - "npm run build"

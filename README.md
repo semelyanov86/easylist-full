@@ -125,9 +125,14 @@
 - `/api/v1/lists`, `/api/v1/items`, `/api/v1/folders` — списки покупок
 - Публичные эндпоинты: `/api/v1/public/jobs/{uuid}`, `/api/v1/links/{uuid}`
 
-### MCP-сервер
+### Как подключить MCP
 
-В каталоге `mcp-server/` — отдельный TypeScript-пакет `@easylist/mcp`, который даёт AI-агентам (Claude и др.) доступ к EasyList через REST API. Есть stdio-режим (`bundle/easylist-mcp.cjs`) и HTTP-режим (`bundle/easylist-mcp-http.cjs`). Настройка — переменные `EASYLIST_API_URL`, `EASYLIST_API_TOKEN` (Sanctum-токен), для HTTP-режима также `MCP_SECRET` и `MCP_PORT`. Подробности — `mcp-server/README.md`.
+EasyList сам работает как MCP-сервер (`laravel/mcp`, транспорт Streamable HTTP): `https://easylist.sergeyem.ru/mcp`. Доступ по OAuth 2.1 (Laravel Passport) с динамической регистрацией клиента и PKCE. Клиент регистрируется сам, вход — обычным аккаунтом EasyList (пароль и второй фактор: TOTP или ключ безопасности), затем экран согласия. Инструменты покрывают вакансии, справочники, комментарии, документы, контакты, задачи, статистику, AI-анализ и списки покупок.
+
+- **claude.ai**: «Настройки → Коннекторы → Add custom connector», URL `https://easylist.sergeyem.ru/mcp`, затем «Connect» и вход в EasyList.
+- **Claude Code**: `claude mcp add --transport http easylist https://easylist.sergeyem.ru/mcp`, затем в сессии `/mcp` → `easylist` → «Authenticate».
+- Выданные доступы видны и отзываются в «Настройки → Подключённые приложения».
+- Локальная отладка: `php artisan mcp:inspector mcp`.
 
 ## Архитектура
 
@@ -171,6 +176,7 @@ npm install
 # Конфигурация
 cp .env.example .env
 php artisan key:generate
+php artisan passport:keys   # RSA-ключи OAuth для MCP (storage/oauth-*.key, не в git)
 
 # База данных
 php artisan migrate --seed

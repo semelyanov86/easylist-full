@@ -19,3 +19,5 @@ public/frankenphp-worker.php
 .mysql-db
 .redis
 .storage
+# Ключи OAuth (Passport) не попадают в образ: в контейнере их задают PASSPORT_PRIVATE_KEY/PASSPORT_PUBLIC_KEY или passport:keys
+storage/*.key

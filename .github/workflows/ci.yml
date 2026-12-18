@@ -71,7 +71,7 @@ jobs:
         run: npm ci
 
       - name: Generate Wayfinder Routes
-        run: php artisan wayfinder:generate --no-interaction
+        run: php artisan wayfinder:generate --with-form --no-interaction
 
       - name: Typecheck
         run: npm run typecheck

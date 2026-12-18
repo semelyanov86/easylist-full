@@ -43,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // OAuth 2.1 (Passport) — только для MCP-эндпоинта /mcp. REST API остаётся на Sanctum.
+        'api' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
     ],
 
     /*

@@ -12,8 +12,10 @@
         "inertiajs/inertia-laravel": "^3.7",
         "laravel/fortify": "^1.43",
         "laravel/framework": "^13.43",
+        "laravel/mcp": "^1.4",
         "laravel/octane": "^2.25",
         "laravel/passkeys": "^0.3",
+        "laravel/passport": "^13.14",
         "laravel/pulse": "^1.11",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.2",
@@ -116,6 +118,7 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
+            "test -f storage/oauth-private.key || php artisan passport:keys",
             "@php artisan migrate --force",
             "npm install",
             "npm run build"

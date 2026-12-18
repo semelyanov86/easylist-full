@@ -57,13 +57,20 @@ jobs:
           #    прервёт деплой ДО reload и живой сайт не пострадает.
           as_site sh -c "cd $APP && npm ci && npm run build"
 
-          # 4. Миграции и сброс кэшей
+          # 4. Ключи OAuth (Passport) создаются на сервере один раз и в git не попадают:
+          #    без них /mcp и вход коннекторов не работают, поэтому деплой останавливается до reload.
+          if ! as_site test -r "$APP/storage/oauth-private.key" || ! as_site test -r "$APP/storage/oauth-public.key"; then
+            echo "Нет ключей Passport в $APP/storage: создайте их один раз (php artisan passport:keys от site_easylist)" >&2
+            exit 1
+          fi
+
+          # 5. Миграции и сброс кэшей
           as_site php "$APP/artisan" migrate --force
           as_site php "$APP/artisan" optimize:clear
 
-          # 5. Graceful-reload Octane (RoadRunner) через systemd
+          # 6. Graceful-reload Octane (RoadRunner) через systemd
           sudo systemctl reload octane-easylist.service
 
-          # 6. Перезапуск queue-воркеров (Supervisor поднимет их заново уже с новым кодом)
+          # 7. Перезапуск queue-воркеров (Supervisor поднимет их заново уже с новым кодом)
           as_site php "$APP/artisan" queue:restart
           EOF

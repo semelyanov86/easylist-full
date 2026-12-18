@@ -49,6 +49,7 @@ This document defines the strict rules, architectural patterns, and workflows th
 ### 3.4 API & Runtime
 
 *   The REST API (`routes/api.php`, `app/Http/Controllers/Api/V1`, `app/Http/Resources/Api/V1`) follows JSON:API (`JsonApiMiddleware`) and is authenticated with Sanctum tokens. Keep `documentation/openapi.yaml` in sync when endpoints change.
+*   The MCP server (`laravel/mcp`, `routes/ai.php`, `app/Mcp`) serves the same data at `/mcp` and is authenticated with OAuth 2.1 (Passport, guard `api`, scope `mcp:use`); `User` keeps only Sanctum's `HasApiTokens`. Tools are thin adapters like REST controllers: they validate through the REST Form Requests, call the same Actions and return the JSON:API documents built by `app/Http/Responses/Api/V1/*Responses` (shared with the REST controllers). When a REST endpoint changes, update its MCP tool and keep the tool's Russian description in sync.
 *   The app runs under Laravel Octane (RoadRunner in production, FrankenPHP locally): no request/user state in singletons or static properties.
 
 ---
