@@ -1,6 +1,11 @@
-import type { ApiClient } from "../api-client.js";
+import type { ApiClient, Query } from "../api-client.js";
 
 type Args = Record<string, unknown>;
+
+const JOB_WRITE_FIELDS = [
+  "title", "company_name", "job_status_id", "job_category_id", "description", "job_url",
+  "resume_version_url", "salary", "location_city", "is_favorite", "skill_ids", "skills",
+];
 
 function pick(args: Args, keys: string[]): Record<string, unknown> {
   const result: Record<string, unknown> = {};
@@ -12,17 +17,40 @@ function pick(args: Args, keys: string[]): Record<string, unknown> {
   return result;
 }
 
-function jobQuery(args: Args): Record<string, string | number | boolean | undefined> {
+// Список ID массивом, числом или строкой "1,2"; пустой список — фильтр не передаётся
+function idList(value: unknown): (string | number)[] | undefined {
+  let ids: unknown[];
+  if (Array.isArray(value)) {
+    ids = value;
+  } else if (typeof value === "string") {
+    ids = value.split(",").map((id) => id.trim()).filter((id) => id !== "");
+  } else if (typeof value === "number") {
+    ids = [value];
+  } else {
+    return undefined;
+  }
+  const list = ids.filter((id): id is string | number => typeof id === "string" || typeof id === "number");
+  return list.length > 0 ? list : undefined;
+}
+
+function jobQuery(args: Args): Query {
   return {
     include: args.include as string | undefined,
+    sort: args.sort as string | undefined,
     "page[number]": args.page_number as number | undefined,
     "page[size]": args.page_size as number | undefined,
     "filter[search]": args.filter_search as string | undefined,
+    "filter[title]": args.filter_title as string | undefined,
+    "filter[company_name]": args.filter_company_name as string | undefined,
+    "filter[location_city]": args.filter_location_city as string | undefined,
     "filter[status_id]": args.filter_status_id as number | undefined,
     "filter[job_category_id]": args.filter_job_category_id as number | undefined,
     "filter[is_favorite]": args.filter_is_favorite as boolean | undefined,
     "filter[date_from]": args.filter_date_from as string | undefined,
     "filter[date_to]": args.filter_date_to as string | undefined,
+    "filter[skill_id]": args.filter_skill_id as number | undefined,
+    "filter[skill_ids][]": idList(args.filter_skill_ids),
+    "filter[skills_match]": args.filter_skills_match as string | undefined,
   };
 }
 
@@ -37,19 +65,14 @@ export async function handleTool(api: ApiClient, name: string, args: Args): Prom
       return api.get("jobs", jobQuery(args));
 
     case "create-job":
-      return api.post("jobs", pick(args, [
-        "title", "company_name", "job_status_id", "job_category_id",
-        "description", "job_url", "salary", "location_city", "skill_ids",
-      ]));
+      return api.post("jobs", pick(args, JOB_WRITE_FIELDS));
 
     case "show-job":
       return api.get(`jobs/${args.job_id}`, { include: args.include as string | undefined });
 
+    // PATCH: непереданные поля и навыки не меняются
     case "update-job":
-      return api.put(`jobs/${args.job_id}`, pick(args, [
-        "title", "company_name", "job_status_id", "job_category_id",
-        "description", "job_url", "salary", "location_city", "skill_ids",
-      ]));
+      return api.patch(`jobs/${args.job_id}`, pick(args, JOB_WRITE_FIELDS));
 
     case "delete-job":
       return api.delete(`jobs/${args.job_id}`);
@@ -72,6 +95,22 @@ export async function handleTool(api: ApiClient, name: string, args: Args): Prom
 
     case "list-category-jobs":
       return api.get(`job-categories/${args.job_category_id}/jobs`, jobQuery(args));
+
+    // Job Statuses
+    case "list-job-statuses":
+      return api.get("job-statuses", {
+        "filter[job_category_id]": args.filter_job_category_id as number | undefined,
+      });
+
+    // Skills
+    case "list-skills":
+      return api.get("skills", {
+        "filter[search]": args.filter_search as string | undefined,
+        sort: args.sort as string | undefined,
+      });
+
+    case "create-skill":
+      return api.post("skills", { title: args.title });
 
     // Comments
     case "list-job-comments":

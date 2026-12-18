@@ -21,7 +21,7 @@ if (!EASYLIST_API_TOKEN) {
 const api = new ApiClient(EASYLIST_API_URL, EASYLIST_API_TOKEN);
 
 const server = new Server(
-  { name: "easylist", version: "1.0.0" },
+  { name: "easylist", version: "1.1.0" },
   { capabilities: { tools: {} } }
 );
 

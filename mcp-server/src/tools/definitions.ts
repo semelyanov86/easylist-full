@@ -17,53 +17,86 @@ const str = (desc: string) => ({ type: "string", description: desc });
 const int = (desc: string) => ({ type: "integer", description: desc });
 const bool = (desc: string) => ({ type: "boolean", description: desc });
 const arr = (desc: string) => ({ type: "array", description: desc, items: { type: "integer" } });
+const strArr = (desc: string) => ({ type: "array", description: desc, items: { type: "string" } });
+const oneOf = (desc: string, values: readonly string[]) => ({ type: "string", description: desc, enum: [...values] });
+
+const JOB_INCLUDE = "Связи через запятую: contacts, comments, documents, tasks, company-info, skills, status, category";
+
+// Белый список сортировки API: поле по возрастанию или с префиксом «-» по убыванию
+const JOB_SORT_FIELDS = ["status", "title", "company_name", "location_city", "salary", "created_at", "updated_at"];
+const JOB_SORT_VALUES = JOB_SORT_FIELDS.flatMap((field) => [field, `-${field}`]);
+
+// Фильтры, сортировка и пагинация, общие для list-jobs и list-category-jobs (фильтры объединяются через AND)
+const jobListParams: Record<string, object> = {
+  include: str(`${JOB_INCLUDE}. Любой непустой include добавляет в ответ статус, категорию и навыки каждой вакансии`),
+  page_number: int("Номер страницы (по умолчанию 1)"),
+  page_size: int("Размер страницы (1-100, по умолчанию 15)"),
+  sort: oneOf(
+    "Сортировка; префикс «-» — по убыванию (по умолчанию -updated_at). status — в пользовательском порядке статусов; "
+      + "пустые salary и location_city всегда в конце",
+    JOB_SORT_VALUES,
+  ),
+  filter_search: str("Подстрока в title, company_name или location_city (без учёта регистра)"),
+  filter_title: str("Подстрока в названии вакансии"),
+  filter_company_name: str("Подстрока в названии компании"),
+  filter_location_city: str("Подстрока в городе"),
+  filter_status_id: int("ID статуса (см. list-job-statuses)"),
+  filter_is_favorite: bool("true — только избранные, false — только не избранные"),
+  filter_date_from: str("Дата создания от, включительно (YYYY-MM-DD)"),
+  filter_date_to: str("Дата создания до, включительно (YYYY-MM-DD)"),
+  filter_skill_id: int("ID навыка, который обязательно есть у вакансии (см. list-skills)"),
+  filter_skill_ids: arr("ID навыков (до 100); режим совпадения задаёт filter_skills_match"),
+  filter_skills_match: oneOf("Для filter_skill_ids: any — хотя бы один навык (по умолчанию), all — все навыки", ["any", "all"]),
+};
+
+// Поля вакансии для записи. Навыки — либо skill_ids, либо skills, не оба сразу
+const jobWriteParams: Record<string, object> = {
+  title: str("Название вакансии"),
+  company_name: str("Название компании"),
+  job_status_id: int("ID статуса (см. list-job-statuses)"),
+  job_category_id: int("ID категории (см. list-job-categories)"),
+  description: str("Описание вакансии"),
+  job_url: str("URL вакансии"),
+  resume_version_url: str("Ссылка на версию резюме, отправленную на вакансию"),
+  salary: int("Зарплата"),
+  location_city: str("Город"),
+  is_favorite: bool("Избранная вакансия"),
+  skill_ids: arr("ID существующих навыков (см. list-skills). Нельзя вместе со skills. Пустой массив удаляет все навыки"),
+  skills: strArr(
+    "Названия навыков (до 50 символов): существующие находятся без учёта регистра, новые создаются. "
+      + "Нельзя вместе со skill_ids. Пустой массив удаляет все навыки",
+  ),
+};
 
 export const tools: Tool[] = [
   // Auth
   tool("get-me", "Получить текущего авторизованного пользователя"),
 
   // Jobs
-  tool("list-jobs", "Список вакансий с фильтрацией и пагинацией", {
-    include: str("Связи через запятую: contacts, comments, documents, tasks, company-info"),
-    page_number: int("Номер страницы (по умолчанию 1)"),
-    page_size: int("Размер страницы (1-100, по умолчанию 15)"),
-    filter_search: str("Поиск по title, company_name, location_city"),
-    filter_status_id: int("Фильтр по статусу"),
-    filter_job_category_id: int("Фильтр по категории"),
-    filter_is_favorite: bool("Только избранные"),
-    filter_date_from: str("Дата создания от (YYYY-MM-DD)"),
-    filter_date_to: str("Дата создания до (YYYY-MM-DD)"),
+  tool("list-jobs", "Список вакансий с фильтрацией, сортировкой и пагинацией", {
+    ...jobListParams,
+    filter_job_category_id: int("ID категории (см. list-job-categories)"),
   }),
 
-  tool("create-job", "Создать новую вакансию", {
-    title: str("Название вакансии"),
-    company_name: str("Название компании"),
-    job_status_id: int("ID статуса"),
-    job_category_id: int("ID категории"),
-    description: str("Описание вакансии"),
-    job_url: str("URL вакансии"),
-    salary: int("Зарплата"),
-    location_city: str("Город"),
-    skill_ids: arr("Массив ID навыков"),
-  }, ["title", "company_name", "job_status_id", "job_category_id"]),
+  tool(
+    "create-job",
+    "Создать новую вакансию. Навыки можно передать названиями (skills) — недостающие будут созданы",
+    jobWriteParams,
+    ["title", "company_name", "job_status_id", "job_category_id"],
+  ),
 
-  tool("show-job", "Детальный просмотр вакансии по ID", {
+  tool("show-job", "Детальный просмотр вакансии по ID. Статус, категория и навыки возвращаются всегда", {
     job_id: int("ID вакансии"),
-    include: str("Связи через запятую: contacts, comments, documents, tasks, company-info"),
+    include: str(JOB_INCLUDE),
   }, ["job_id"]),
 
-  tool("update-job", "Обновить вакансию", {
-    job_id: int("ID вакансии"),
-    title: str("Название вакансии"),
-    company_name: str("Название компании"),
-    job_status_id: int("ID статуса"),
-    job_category_id: int("ID категории"),
-    description: str("Описание вакансии"),
-    job_url: str("URL вакансии"),
-    salary: int("Зарплата"),
-    location_city: str("Город"),
-    skill_ids: arr("Массив ID навыков"),
-  }, ["job_id", "title", "company_name", "job_status_id", "job_category_id"]),
+  tool(
+    "update-job",
+    "Частично обновить вакансию: меняются только переданные поля, остальные (включая навыки) остаются как есть. "
+      + "skill_ids или skills заменяют весь набор навыков вакансии",
+    { job_id: int("ID вакансии"), ...jobWriteParams },
+    ["job_id"],
+  ),
 
   tool("delete-job", "Удалить вакансию (soft delete)", {
     job_id: int("ID вакансии"),
@@ -71,7 +104,7 @@ export const tools: Tool[] = [
 
   tool("move-job-status", "Переместить вакансию в другой статус", {
     job_id: int("ID вакансии"),
-    status_id: int("ID нового статуса"),
+    status_id: int("ID нового статуса (см. list-job-statuses)"),
   }, ["job_id", "status_id"]),
 
   tool("toggle-job-favorite", "Переключить статус избранного у вакансии", {
@@ -83,23 +116,38 @@ export const tools: Tool[] = [
   }, ["job_id"]),
 
   // Job Categories
-  tool("list-job-categories", "Получить все категории вакансий пользователя"),
+  tool("list-job-categories", "Получить все категории вакансий пользователя с числом вакансий (jobs_count)"),
 
   tool("show-job-category", "Получить категорию вакансий по ID", {
     job_category_id: int("ID категории"),
   }, ["job_category_id"]),
 
-  tool("list-category-jobs", "Получить вакансии из определённой категории", {
+  tool("list-category-jobs", "Получить вакансии из определённой категории: те же фильтры и сортировка, что у list-jobs", {
     job_category_id: int("ID категории"),
-    include: str("Связи через запятую: contacts, comments, documents, tasks, company-info"),
-    page_number: int("Номер страницы"),
-    page_size: int("Размер страницы (1-100)"),
-    filter_search: str("Поиск по title, company_name, location_city"),
-    filter_status_id: int("Фильтр по статусу"),
-    filter_is_favorite: bool("Только избранные"),
-    filter_date_from: str("Дата создания от (YYYY-MM-DD)"),
-    filter_date_to: str("Дата создания до (YYYY-MM-DD)"),
+    ...jobListParams,
   }, ["job_category_id"]),
+
+  // Job Statuses
+  tool(
+    "list-job-statuses",
+    "Получить все статусы вакансий пользователя в его порядке, с числом вакансий (jobs_count) в каждом",
+    {
+      filter_job_category_id: int("Считать jobs_count только по этой категории; список статусов не сокращается"),
+    },
+  ),
+
+  // Skills
+  tool("list-skills", "Получить весь справочник навыков (тегов) пользователя с числом вакансий (jobs_count)", {
+    filter_search: str("Подстрока в названии навыка (без учёта регистра)"),
+    sort: oneOf("Сортировка по названию: title (по умолчанию) или -title", ["title", "-title"]),
+  }),
+
+  tool(
+    "create-skill",
+    "Создать навык (тег). Если навык с таким названием уже есть (без учёта регистра), возвращается существующий",
+    { title: str("Название навыка (до 50 символов)") },
+    ["title"],
+  ),
 
   // Comments
   tool("list-job-comments", "Получить комментарии вакансии", {

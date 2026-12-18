@@ -1,5 +1,9 @@
 const BASE_PATH = "/api/v1";
 
+// Массив повторяет ключ: { "filter[skill_ids][]": [1, 2] } → filter[skill_ids][]=1&filter[skill_ids][]=2
+export type QueryValue = string | number | boolean | readonly (string | number)[] | undefined;
+export type Query = Record<string, QueryValue>;
+
 export class ApiClient {
   private baseUrl: string;
   private token: string;
@@ -11,7 +15,7 @@ export class ApiClient {
     this.timeout = timeout;
   }
 
-  async get(path: string, query?: Record<string, string | number | boolean | undefined>): Promise<unknown> {
+  async get(path: string, query?: Query): Promise<unknown> {
     const url = this.buildUrl(path, query);
     return this.request(url, { method: "GET" });
   }
@@ -44,11 +48,18 @@ export class ApiClient {
     return this.request(this.buildUrl(path), { method: "DELETE" });
   }
 
-  private buildUrl(path: string, query?: Record<string, string | number | boolean | undefined>): string {
+  private buildUrl(path: string, query?: Query): string {
     const url = new URL(`${BASE_PATH}/${path.replace(/^\/+/, "")}`, this.baseUrl);
     if (query) {
       for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined && value !== null) {
+        if (value === undefined || value === null) {
+          continue;
+        }
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            url.searchParams.append(key, String(item));
+          }
+        } else {
           url.searchParams.set(key, String(value));
         }
       }

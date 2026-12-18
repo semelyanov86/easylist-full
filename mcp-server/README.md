@@ -50,25 +50,32 @@ Add to `.mcp.json` in your project or `~/.claude.json`:
 | `EASYLIST_API_TOKEN` | Yes | — | Your EasyList API bearer token |
 | `EASYLIST_API_URL` | No | `https://easylist.sergeyem.ru` | API base URL |
 
-## Available Tools (42)
+## Available Tools (45)
 
 ### Auth
 - `get-me` — Get current user
 
 ### Jobs
-- `list-jobs` — List jobs with filtering and pagination
-- `create-job` — Create a job
+- `list-jobs` — List jobs: filters (search, title, company, city, status, category, favorite, dates, skills with `any`/`all` match), sorting (`sort`, e.g. `-salary`, `status`) and pagination
+- `create-job` — Create a job; skills by ID (`skill_ids`) or by name (`skills`, missing ones are created)
 - `show-job` — Show job details
-- `update-job` — Update a job
+- `update-job` — Partially update a job (PATCH): only the passed fields change; `skill_ids`/`skills` replace the job's skills
 - `delete-job` — Delete a job (soft delete)
 - `move-job-status` — Change job status
 - `toggle-job-favorite` — Toggle favorite
 - `share-job` — Generate public link
 
 ### Job Categories
-- `list-job-categories` — List all categories
+- `list-job-categories` — List all categories with `jobs_count`
 - `show-job-category` — Show category
-- `list-category-jobs` — List jobs in category
+- `list-category-jobs` — List jobs in category (same filters and sorting as `list-jobs`)
+
+### Job Statuses
+- `list-job-statuses` — All statuses in the user's order with `jobs_count` (optionally counted within a category)
+
+### Skills
+- `list-skills` — Whole skill (tag) directory with `jobs_count`, search and sorting by title
+- `create-skill` — Create a skill or return the existing one (case-insensitive)
 
 ### Comments & Documents
 - `list-job-comments` / `create-job-comment`
@@ -105,8 +112,9 @@ Add to `.mcp.json` in your project or `~/.claude.json`:
 ```bash
 cd mcp-server
 npm install
+npm test         # Tool → API request tests (node:test)
 npm run build    # TypeScript → dist/
-npm run bundle   # Single file → bundle/easylist-mcp.cjs
+npm run bundle   # bundle/easylist-mcp.cjs (stdio) and bundle/easylist-mcp-http.cjs (HTTP, production)
 ```
 
 ## License
