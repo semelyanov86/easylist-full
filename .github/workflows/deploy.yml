@@ -26,7 +26,14 @@ jobs:
           mkdir -p ~/.ssh
           PORT="${{ secrets.DEPLOY_SSH_PORT }}"
           if [ -z "$PORT" ]; then PORT=22; fi
-          ssh-keyscan -p "$PORT" -H "${{ secrets.DEPLOY_SSH_HOST }}" >> ~/.ssh/known_hosts
+          # Только ed25519: ssh-keyscan открывает отдельное подключение на каждый тип ключа (по умолчанию пять),
+          # а ufw limit на сервере отклоняет шестое подключение с одного IP за 30 секунд — им оказывался сам деплой.
+          HOST_KEY=$(ssh-keyscan -t ed25519 -p "$PORT" -H "${{ secrets.DEPLOY_SSH_HOST }}")
+          if [ -z "$HOST_KEY" ]; then
+            echo "::error::Не удалось получить ed25519-ключ сервера через ssh-keyscan"
+            exit 1
+          fi
+          echo "$HOST_KEY" >> ~/.ssh/known_hosts
 
       - name: Deploy on server
         run: |
